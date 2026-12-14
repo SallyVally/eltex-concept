@@ -96,6 +96,29 @@ html { scroll-padding-top: 81px; }
 }
 .cover-still { object-fit: fill; }
 .cover-art[data-live="ready"] .cover-still { visibility: hidden; }
+.cover-motion {
+  position: absolute;
+  z-index: 1;
+  right: max(14px, var(--edge));
+  bottom: clamp(14px, 3vh, 30px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 1px solid #9b9891;
+  background: #f5f2ebeb;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 580;
+}
+.cover-motion:hover { background: var(--surface); }
+.cover-motion svg { flex: 0 0 auto; fill: currentColor; }
+.cover-motion[data-playing="true"] .cover-motion-play,
+.cover-motion[data-playing="true"] span,
+.cover-motion[data-playing="false"] .cover-motion-pause { display: none; }
 .cover-actions {
   position: relative;
   display: flex;
@@ -323,6 +346,7 @@ html { scroll-padding-top: 81px; }
     mask-image: linear-gradient(transparent, black 12%, black 84%, transparent);
   }
   .cover-actions { align-items: start; flex-direction: column; gap: 3px; background: none; box-shadow: none; }
+  .cover-motion { bottom: 25px; }
   .cover-check { min-height: 54px; }
   .cover-catalog { min-height: 44px; }
   .catalog-controls { grid-template-columns: 1fr; gap: 12px; }
@@ -346,6 +370,7 @@ html { scroll-padding-top: 81px; }
   .masthead .wordmark small { font-size: 6px; }
   .masthead .mark { width: 20px; }
   .cover-check { gap: 12px; padding-inline: 14px; }
+  .cover-motion { right: 12px; bottom: auto; top: 57%; padding-inline: 7px; font-size: 12px; }
 }
 
 @media (max-width: 760px) and (max-height: 660px) {

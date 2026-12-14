@@ -1,8 +1,12 @@
 (() => {
   const stage = document.querySelector(".cover-art");
   const canvas = document.querySelector("#ribbon-canvas");
+  const motionButton = document.querySelector(".cover-motion");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const previewMotion = new URLSearchParams(location.search).get("motion") === "on";
+  const previewMotion = new URLSearchParams(location.search).get("motion");
+  const preferenceKey = "eltex-corporate.cover-motion";
+  let choice = previewMotion === "on" || previewMotion === "off" ? previewMotion : null;
+  try { choice ??= localStorage.getItem(preferenceKey); } catch {}
   const compact = matchMedia("(max-width: 760px)");
   const pointer = { x: 0, y: 0 };
   const light = { x: 0, y: 0 };
@@ -227,6 +231,19 @@
   let previous = 0;
   let elapsed = 0;
 
+  function isPlaying() {
+    return choice === "on" || (choice !== "off" && !motion.matches);
+  }
+
+  function updateMotionButton() {
+    if (!motionButton) return;
+    const playing = isPlaying();
+    const label = playing ? "Приостановить анимацию" : "Включить анимацию";
+    motionButton.dataset.playing = String(playing);
+    motionButton.setAttribute("aria-label", label);
+    motionButton.title = label;
+  }
+
   function schedule() {
     if (!frame && state && visible && !document.hidden) frame = requestAnimationFrame(draw);
   }
@@ -241,7 +258,7 @@
     }
 
     const { gl } = state;
-    const animate = previewMotion || !motion.matches;
+    const animate = isPlaying();
     if (needsResize) {
       const { width, height } = stage.getBoundingClientRect();
       if (!width || !height) return;
@@ -263,16 +280,18 @@
     }
 
     previous = now;
-    const time = animate ? elapsed : 0;
+    const resting = choice === null && motion.matches;
+    const time = resting ? 0 : elapsed;
     const entrance = Math.min(time / .78, 1);
     const amplitude = entrance*entrance*(3 - 2*entrance) * (compact.matches ? .86 : 1);
     const phase = time*1.34;
     gl.uniform1f(state.time, time);
-    gl.uniform2f(state.light, animate ? light.x : 0, animate ? light.y : 0);
+    gl.uniform2f(state.light, resting ? 0 : light.x, resting ? 0 : light.y);
     gl.uniform2f(state.bend, amplitude*Math.cos(phase), -amplitude*Math.sin(phase));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (canvas.hidden) {
       canvas.hidden = false;
+      if (motionButton) motionButton.hidden = false;
       stage.dataset.live = "ready";
     }
     if (animate) schedule();
@@ -295,6 +314,7 @@
     event.preventDefault();
     state = null;
     canvas.hidden = true;
+    if (motionButton) motionButton.hidden = true;
     stage.dataset.live = "still";
   });
   canvas.addEventListener("webglcontextrestored", () => {
@@ -313,12 +333,24 @@
     previous = 0;
     schedule();
   });
-  motion.addEventListener("change", resetFrame);
+  motion.addEventListener("change", () => {
+    updateMotionButton();
+    resetFrame();
+  });
   compact.addEventListener("change", resetFrame);
+
+  motionButton?.addEventListener("click", () => {
+    choice = isPlaying() ? "off" : "on";
+    try { localStorage.setItem(preferenceKey, choice); } catch {}
+    updateMotionButton();
+    previous = 0;
+    schedule();
+  });
+  updateMotionButton();
 
   const cover = stage.closest(".cover");
   cover.addEventListener("pointermove", event => {
-    if ((!previewMotion && motion.matches) || event.pointerType !== "mouse") return;
+    if (!isPlaying() || event.pointerType !== "mouse") return;
     const area = cover.getBoundingClientRect();
     pointer.x = (event.clientX - area.left)/area.width - .5;
     pointer.y = .5 - (event.clientY - area.top)/area.height;
