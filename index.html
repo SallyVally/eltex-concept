@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2eb">
+  <meta name="description" content="Элтекс Коммуникации. Сетевое оборудование, проекты и проверка спецификаций.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Элтекс Коммуникации — концепт сайта">
+  <meta property="og:description" content="Каталог сетевого оборудования, проверка спецификаций и сборка комплектов.">
+  <meta property="og:image" content="https://sallyvally.github.io/eltex-concept/assets/mes-studio.webp">
+  <title>Сетевое оборудование · Элтекс Коммуникации</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="worksheet.css">
+  <link rel="stylesheet" href="cover.css">
+  <link rel="stylesheet" href="product.css">
+  <link rel="stylesheet" href="kit.css">
+  <link rel="stylesheet" href="request.css">
+  <script defer src="source-catalog.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="parser.js"></script>
+  <script defer src="vendor/excel.js"></script>
+  <script defer src="vendor/export-xlsx.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="revision.js"></script>
+  <script defer src="kit.js"></script>
+  <script defer src="request-data.js"></script>
+  <script defer src="request.js"></script>
+  <script defer src="ribbon.js"></script>
+  <script defer src="product.bundle.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#specification">К проверке спецификации</a>
+  <header class="masthead">
+    <div class="frame masthead-grid">
+      <a class="wordmark" href="#top" aria-label="Элтекс Коммуникации, главная">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>ЭЛТЕКС</strong><small>КОММУНИКАЦИИ</small></span>
+      </a>
+      <nav class="navigation" aria-label="Основное меню">
+        <a href="#catalog">Каталог</a>
+        <a href="#specification">Спецификация</a>
+        <a href="#project">Проекты</a>
+        <a href="#contacts">Контакты</a>
+      </nav>
+      <div class="masthead-actions">
+        <button class="button button-outline" type="button" data-quote>Запрос КП <span aria-hidden="true">↗</span></button>
+        <details class="mobile-navigation">
+          <summary>Меню</summary>
+          <nav aria-label="Основное меню">
+            <a href="#catalog">Каталог</a>
+            <a href="#specification">Спецификация</a>
+            <a href="#project">Проекты</a>
+            <a href="#contacts">Контакты</a>
+          </nav>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="cover" aria-labelledby="page-title">
+      <div class="cover-art" aria-hidden="true">
+        <picture>
+          <source media="(max-width: 760px)" srcset="assets/ribbon-compact.webp">
+          <img class="cover-still" src="assets/ribbon.webp" alt="" width="994" height="827" fetchpriority="high">
+        </picture>
+        <canvas id="ribbon-canvas" hidden></canvas>
+      </div>
+      <div class="frame cover-layout">
+        <header class="cover-heading">
+          <h1 id="page-title">ЭЛТЕКС<span>Коммуникации</span></h1>
+          <p>Сетевое оборудование<br>для бизнеса и операторов связи</p>
+        </header>
+        <div class="cover-actions">
+          <a class="button cover-check" href="#specification">Проверить спецификацию <span aria-hidden="true">↓</span></a>
+          <a class="cover-catalog" href="#catalog">Открыть каталог <span aria-hidden="true">↘</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="frame catalog" id="catalog" aria-labelledby="catalog-title" tabindex="-1">
+      <header class="section-head">
+        <h2 id="catalog-title">Каталог оборудования</h2>
+        <a class="catalog-featured" href="#mes2300">Обзор MES2300‑24P <span aria-hidden="true">↘</span></a>
+      </header>
+      <div class="catalog-controls">
+        <div class="catalog-filters" role="group" aria-label="Раздел каталога">
+          <button type="button" aria-pressed="true" data-category="">Все</button>
+          <button type="button" aria-pressed="false" data-category="Коммутаторы">Коммутаторы</button>
+          <button type="button" aria-pressed="false" data-category="Wi-Fi">Wi-Fi</button>
+          <button type="button" aria-pressed="false" data-category="Маршрутизаторы">Маршрутизаторы</button>
+          <button type="button" aria-pressed="false" data-category="PON">PON</button>
+          <button type="button" aria-pressed="false" data-category="Оптика и SFP">Оптика и SFP</button>
+          <button type="button" aria-pressed="false" data-category="IP-телефония">IP-телефония</button>
+        </div>
+        <label class="catalog-search">
+          <i class="magnifier" aria-hidden="true"></i><span class="sr-only">Артикул оборудования</span>
+          <input type="search" id="catalog-search" autocomplete="off" placeholder="Поиск по артикулу или типу">
+        </label>
+      </div>
+      <div class="catalog-status">
+        <p class="catalog-count" id="catalog-count" role="status"></p>
+        <button type="button" class="text-button" id="cancel-match" hidden>Вернуться к ведомости</button>
+      </div>
+      <div id="catalog-rows"></div>
+      <button type="button" class="text-button more" id="catalog-more" hidden>Показать ещё</button>
+    </section>
+
+    <article class="product-premiere" id="mes2300" aria-labelledby="mes2300-title" tabindex="-1">
+      <div class="product-film">
+        <div class="product-camera">
+          <picture class="product-poster">
+            <source media="(max-width: 660px)" srcset="assets/mes-portrait.webp">
+            <img src="assets/mes-studio.webp" alt="Модель коммутатора MES2300-24P в исполнении AC" width="1440" height="765" loading="lazy">
+          </picture>
+          <canvas id="product-canvas" aria-hidden="true" hidden></canvas>
+        </div>
+        <div class="frame product-heading">
+          <p>Коммутатор доступа</p>
+          <h2 id="mes2300-title">MES2300<span>-24P</span></h2>
+        </div>
+        <div class="frame product-film-bottom">
+          <div class="product-shots" role="group" aria-label="Ракурс коммутатора" hidden>
+            <button type="button" aria-pressed="true" data-shot="0">Общий вид</button>
+            <button type="button" aria-pressed="false" data-shot="1">Порты PoE+</button>
+            <button type="button" aria-pressed="false" data-shot="2">Аплинки SFP+</button>
+            <button type="button" aria-pressed="false" data-shot="3">Питание</button>
+            <button type="button" aria-pressed="false" data-shot="4">Сравнить AC и DC</button>
+          </div>
+          <a class="product-configure" href="#mes2300-config">Выбрать исполнение <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="frame power-comparison-labels" id="power-comparison-labels" hidden><span>220 В AC</span><span>48 В DC</span></p>
+      </div>
+
+      <div class="frame product-spec" id="mes2300-config">
+        <dl class="product-facts" aria-label="Характеристики">
+          <div><dt>Порты с питанием</dt><dd>24 × 1G<span> PoE+</span></dd></div>
+          <div><dt>Оптические аплинки</dt><dd>4 × 10G<span> SFP+</span></dd></div>
+          <div><dt>Бюджет PoE</dt><dd>380 <span>Вт</span></dd></div>
+        </dl>
+        <form class="product-options" id="mes2300-options">
+          <fieldset>
+            <legend>Исполнение по питанию</legend>
+            <div class="product-choices">
+              <label>
+                <input type="radio" name="sku" value="MES2300-24P_AC" checked>
+                <span>220 В AC</span>
+              </label>
+              <label>
+                <input type="radio" name="sku" value="MES2300-24P_DC">
+                <span>48 В DC</span>
+              </label>
+            </div>
+            <p class="product-version-note" id="product-version-note">Выбрано исполнение AC.</p>
+          </fieldset>
+          <div class="product-submit">
+            <div><label for="mes-quantity">Количество, шт.</label><input id="mes-quantity" name="quantity" type="number" min="1" max="999999" step="1" inputmode="numeric" value="1" required></div>
+            <button class="button button-dark" type="submit">Добавить в ведомость <span aria-hidden="true">↗</span></button>
+          </div>
+        </form>
+        <div class="product-related">
+          <a class="text-button product-datasheet" id="mes2300-datasheet" href="https://eltexcm.ru/catalog/ethernet-kommutatory/kommutatory-dostupa-poe/mes2300-24p.html" target="_blank" rel="noopener">Характеристики и документация <span aria-hidden="true">↗</span></a>
+          <a class="text-button" href="#kit" data-kit-from-product>Собрать комплект подключения <span aria-hidden="true">↓</span></a>
+          <a class="text-button" href="#request-workbench" data-current-article>Карточка выбранного исполнения <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </article>
+
+    <section class="frame specification" id="specification" aria-labelledby="specification-title" tabindex="-1">
+      <header class="specification-heading">
+        <div>
+          <h2 id="specification-title">Проверка спецификации</h2>
+          <p>Сверьте артикулы и количество перед запросом цены.</p>
+        </div>
+        <div class="specification-tools">
+          <a class="text-button" href="#sheet-title" id="sheet-resume" hidden>Открыть ведомость <span aria-hidden="true">↓</span></a>
+          <a class="text-button" href="#revision" data-open-revision>Сравнить две ведомости <span aria-hidden="true">↓</span></a>
+          <a class="text-button" href="#kit">Собрать комплект подключения <span aria-hidden="true">↓</span></a>
+          <a class="text-button" href="#request-workbench">Подключение, замена и подбор <span aria-hidden="true">↓</span></a>
+          <a class="specification-catalog" href="#catalog" data-focus-search>Поиск по <b data-index-size>—</b> артикулам <span aria-hidden="true">↗</span></a>
+        </div>
+      </header>
+    <section class="workbench" aria-label="Проверка оборудования">
+      <div class="intake" id="intake">
+        <div class="intake-tabs" role="group" aria-label="Как подготовить запрос">
+          <button type="button" data-mode="list" aria-pressed="true" aria-controls="list-form">Есть список</button>
+          <button type="button" data-mode="help" aria-pressed="false" aria-controls="help-form">Нужен подбор</button>
+        </div>
+
+        <form class="intake-form" id="list-form">
+          <div class="intake-paste">
+            <label class="intake-title" for="spec-input">Вставить список</label>
+            <textarea id="spec-input" rows="4" spellcheck="false" autocomplete="off" placeholder="MES2300-24P — 12 шт.&#10;WEP-30L — 8 шт."></textarea>
+            <p id="spec-error" class="intake-message" role="status" hidden></p>
+            <div class="intake-actions">
+              <button type="submit" class="button button-intake">Проверить список <span aria-hidden="true">→</span></button>
+              <button type="button" class="text-button" id="load-example" aria-label="Попробовать на примере">Проверить пример</button>
+            </div>
+          </div>
+          <div class="intake-file">
+            <button type="button" class="button button-accent" id="pick-file">Загрузить файл <span aria-hidden="true">↗</span></button>
+            <input id="spec-file" type="file" accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values,text/plain" hidden>
+            <small class="intake-format">XLSX, CSV, TSV и TXT</small>
+            <div class="file-sheets" id="file-sheets" hidden>
+              <p id="file-name"></p>
+              <label for="file-sheet">Выберите лист Excel</label>
+              <select id="file-sheet"></select>
+              <button type="button" class="button button-accent" id="read-sheet">Проверить лист <span aria-hidden="true">→</span></button>
+            </div>
+            <p id="file-status" class="intake-message" role="status" hidden></p>
+          </div>
+          <fieldset id="column-map" class="column-map" hidden>
+            <legend>Укажите столбцы</legend>
+            <p id="column-source" class="column-source"></p>
+            <div class="column-options">
+              <div><label for="model-column">Артикул или описание</label><select id="model-column"></select></div>
+              <div><label for="quantity-column">Количество</label><select id="quantity-column"></select></div>
+            </div>
+            <label class="column-headings"><input type="checkbox" id="column-header"> Первая показанная строка содержит заголовки</label>
+            <div class="column-actions">
+              <button type="button" class="button button-accent" id="apply-columns">Проверить таблицу <span aria-hidden="true">→</span></button>
+              <button type="button" class="text-button" id="cancel-columns">Отмена</button>
+            </div>
+            <p id="column-status" class="intake-message" role="status" hidden></p>
+          </fieldset>
+        </form>
+
+        <form class="intake-help" id="help-form" hidden>
+          <label class="intake-title" for="help-input">Опишите задачу</label>
+          <p>Объект, число подключений и сроки, если они уже известны.</p>
+          <textarea id="help-input" rows="4" placeholder="Нужен Wi-Fi для склада на 2 000 м²…"></textarea>
+          <button type="submit" class="button button-accent">Подготовить запрос цены <span aria-hidden="true">↗</span></button>
+          <a class="text-button" href="#request-workbench" data-request-mode="project">Открыть анкету подбора <span aria-hidden="true">↓</span></a>
+        </form>
+        <noscript><p>Для разбора списка нужен JavaScript. <a href="https://eltexcm.ru/fast-catalog.html">Открыть каталог.</a></p></noscript>
+      </div>
+
+      <section class="sheet" id="sheet" aria-labelledby="sheet-title" hidden>
+        <header class="review-heading">
+          <div>
+            <p class="review-source" id="review-source"></p>
+            <h3 id="sheet-title" tabindex="-1">Ведомость</h3>
+            <p class="review-summary" id="sheet-summary" role="status"></p>
+          </div>
+          <button class="button button-outline" type="button" id="edit-source" aria-controls="intake" aria-expanded="false">Заменить список</button>
+          <div class="worksheet-actions">
+            <button type="button" class="text-button" id="undo-sheet" disabled>Отменить действие</button>
+            <button type="button" class="text-button" id="export-sheet" disabled>Скачать XLSX</button>
+            <button type="button" class="text-button" id="sheet-documents" disabled>Документы по ведомости</button>
+            <button type="button" class="text-button" id="clear-sheet" disabled>Очистить ведомость</button>
+            <a class="text-button" href="#kit">Проверить комплект подключения <span aria-hidden="true">↓</span></a>
+          </div>
+        </header>
+
+        <section class="review-group" id="review-questions" aria-labelledby="questions-title">
+          <h4 id="questions-title">Нужно уточнить</h4>
+          <div id="question-rows"></div>
+        </section>
+
+        <details class="review-group review-confirmed" id="review-confirmed">
+          <summary><span>Проверенные позиции <b id="confirmed-count"></b></span></summary>
+          <div id="confirmed-rows"></div>
+        </details>
+
+        <footer class="review-footer" id="review-footer">
+          <p id="review-footer-count"></p>
+          <button class="button button-dark" type="button" data-quote>Подготовить запрос цены <span aria-hidden="true">↗</span></button>
+        </footer>
+      </section>
+    </section>
+    <details class="revision" id="revision">
+      <summary>Сравнить две ведомости</summary>
+      <form class="revision-form" id="revision-form">
+        <div class="revision-sources">
+          <fieldset class="revision-source" data-revision="before">
+            <legend>Предыдущая версия</legend>
+            <label>Файл <input class="revision-file" type="file" accept=".xlsx,.csv,.tsv,.txt"></label>
+            <label class="revision-tab" hidden>Лист Excel <select></select></label>
+            <label>Или вставьте строки <textarea rows="4" placeholder="MES2300-24P_AC — 12 шт."></textarea></label>
+            <fieldset class="revision-columns" hidden>
+              <legend>Укажите столбцы</legend>
+              <label>Артикул <select class="revision-model"></select></label>
+              <label>Столбец количества <select class="revision-quantity"></select></label>
+              <label class="revision-header"><input type="checkbox"> Есть строка заголовков</label>
+            </fieldset>
+            <p class="revision-source-status" role="status"></p>
+          </fieldset>
+          <fieldset class="revision-source" data-revision="after">
+            <legend>Новая версия</legend>
+            <label>Файл <input class="revision-file" type="file" accept=".xlsx,.csv,.tsv,.txt"></label>
+            <label class="revision-tab" hidden>Лист Excel <select></select></label>
+            <label>Или вставьте строки <textarea rows="4" placeholder="MES2300-24P_DC — 12 шт."></textarea></label>
+            <fieldset class="revision-columns" hidden>
+              <legend>Укажите столбцы</legend>
+              <label>Артикул <select class="revision-model"></select></label>
+              <label>Столбец количества <select class="revision-quantity"></select></label>
+              <label class="revision-header"><input type="checkbox"> Есть строка заголовков</label>
+            </fieldset>
+            <p class="revision-source-status" role="status"></p>
+          </fieldset>
+        </div>
+        <div class="revision-actions">
+          <button type="submit" class="button button-dark">Сравнить версии</button>
+          <button type="button" class="text-button" id="revision-example">Загрузить пример</button>
+        </div>
+      </form>
+      <section id="revision-result" hidden aria-labelledby="revision-title">
+        <div class="revision-result-header">
+          <div><h3 id="revision-title" tabindex="-1">Изменения</h3><p id="revision-summary" role="status"></p></div>
+          <div class="revision-actions">
+            <button type="button" class="text-button" id="export-revision">Скачать сравнение XLSX</button>
+            <button type="button" class="button button-outline" id="use-revision">Взять новую в работу</button>
+          </div>
+        </div>
+        <div id="revision-rows"></div>
+      </section>
+    </details>
+    </section>
+
+    <section class="frame connection-kit" id="kit" aria-labelledby="kit-title" tabindex="-1">
+      <header class="kit-heading">
+        <h2 id="kit-title">Комплект подключения</h2>
+        <p>Два MES2300-24P и один медный кабель для прямого соединения по SFP+.</p>
+      </header>
+      <div class="kit-layout">
+        <figure class="kit-figure">
+          <div class="kit-stage">
+            <canvas id="kit-canvas" aria-hidden="true" hidden></canvas>
+            <div class="kit-diagram" aria-hidden="true">
+              <span>MES2300-24P <b>XG1</b></span><i></i><span>MES2300-24P <b>XG1</b></span>
+            </div>
+            <span class="kit-speed">10 <small>Гбит/с</small></span>
+            <div class="kit-unit-labels" aria-hidden="true" hidden><span>1</span><span>2</span></div>
+            <div class="kit-views" role="group" aria-label="Ракурс подключения" hidden>
+              <button type="button" data-kit-shot="wide" aria-pressed="true">Общий план</button>
+              <button type="button" data-kit-shot="ports" aria-pressed="false">Разъёмы</button>
+            </div>
+          </div>
+          <figcaption>Кабель DAC соединяет порты XG1 двух коммутаторов. Длина на схеме условная.</figcaption>
+        </figure>
+        <form class="kit-order" id="kit-order">
+          <fieldset>
+            <legend>Исполнения и длина</legend>
+            <div class="kit-options">
+              <div><label for="kit-first">Коммутатор 1</label><select id="kit-first" name="first"><option value="AC">220 В AC</option><option value="DC">48 В DC</option></select></div>
+              <div><label for="kit-second">Коммутатор 2</label><select id="kit-second" name="second"><option value="AC">220 В AC</option><option value="DC">48 В DC</option></select></div>
+              <div><label for="kit-cable">Кабель DAC</label><select id="kit-cable" name="cable"><option value="RSM10PDAC1">1 м</option><option value="RSM10PDAC2">2 м</option></select></div>
+            </div>
+            <div class="kit-inventory" role="group" aria-label="Что уже есть на объекте">
+              <label><input type="checkbox" name="installedFirst"> Коммутатор 1 уже есть</label>
+              <label><input type="checkbox" name="installedSecond"> Коммутатор 2 уже есть</label>
+              <label><input type="checkbox" name="installedCable"> Кабель уже есть</label>
+            </div>
+          </fieldset>
+          <ul class="kit-parts" aria-label="Состав комплекта" id="kit-parts"></ul>
+          <p class="kit-summary" id="kit-summary" role="status"></p>
+          <p class="kit-note">Уточните совместимость с вашей ревизией и версией ПО при запросе цены. <a href="https://eltexcm.ru/cases/osnashhenie-kommutacionnym-oborudovaniem-logisticheskogo-centra-etm-v-ekb.html" target="_blank" rel="noopener">Кейс с этими моделями&nbsp;↗</a></p>
+          <div class="kit-actions">
+            <button type="submit" class="button button-dark" id="kit-add">Добавить недостающее <span aria-hidden="true">↗</span></button>
+            <a class="text-button" href="#sheet-title" id="kit-sheet" hidden>К ведомости <span aria-hidden="true">↑</span></a>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="frame request-workbench" id="request-workbench" aria-labelledby="request-title" tabindex="-1">
+      <header class="request-heading">
+        <h2 id="request-title">Подготовить запрос</h2>
+        <p>Проверьте новое подключение, сравните замену или опишите объект для подбора оборудования.</p>
+      </header>
+      <div class="request-layout">
+        <nav class="request-modes" aria-label="Задача клиента">
+          <button type="button" data-request-mode="connect" aria-pressed="true">Подключить <span aria-hidden="true">↗</span></button>
+          <button type="button" data-request-mode="replace" aria-pressed="false">Заменить <span aria-hidden="true">↗</span></button>
+          <button type="button" data-request-mode="project" aria-pressed="false">Подобрать для объекта <span aria-hidden="true">↗</span></button>
+        </nav>
+        <div class="request-card">
+          <form id="request-form"></form>
+          <section id="request-result" aria-labelledby="request-result-title" hidden tabindex="-1"></section>
+        </div>
+      </div>
+    </section>
+
+    <section class="frame projects-section" id="project" aria-labelledby="projects-title" tabindex="-1">
+      <header class="section-head"><h2 id="projects-title">Реализованные проекты</h2></header>
+      <div class="projects-list">
+        <article class="project" aria-labelledby="project-title">
+          <img src="assets/etm.webp" alt="Логистический центр ЭТМ во время радиообследования" width="837" height="629" loading="lazy">
+          <div class="project-body">
+            <p class="eyebrow">Екатеринбург</p>
+            <h3 id="project-title">Сеть логистического центра ЭТМ</h3>
+            <p>96 точек доступа для склада и зоны хранения на улице.</p>
+            <button class="text-button project-link" type="button" data-open-case="etm">Посмотреть ведомость <span aria-hidden="true">↗</span></button>
+          </div>
+        </article>
+        <article class="project" aria-labelledby="kamchatka-title">
+          <img src="assets/kamchatka-rack.webp" alt="Телекоммуникационная стойка с оптическими линиями" width="680" height="383" loading="lazy">
+          <div class="project-body">
+            <p class="eyebrow">Камчатка</p>
+            <h3 id="kamchatka-title">Сеть Соколиного центра</h3>
+            <p>Локальная сеть, покрытие Wi‑Fi и IP-телефония комплекса.</p>
+            <button class="text-button project-link" type="button" data-open-case="kamchatka" aria-label="Состав проекта Соколиного центра">Посмотреть ведомость <span aria-hidden="true">↗</span></button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" id="contacts" tabindex="-1">
+    <div class="frame contact-frame">
+      <header class="contact-heading">
+        <h2>Контакты</h2>
+        <p>«Элтекс Коммуникации» — официальный партнёр завода Eltex.</p>
+      </header>
+      <div class="contact-grid">
+        <address>
+          <strong>Новосибирск</strong>
+          <a href="tel:+73832078400">+7 (383) 207-84-00</a>
+          <span>Красный проспект, 163/2, вход 2</span>
+        </address>
+        <address>
+          <strong>Москва</strong>
+          <a href="tel:+74951478784">+7 (495) 147-87-84</a>
+          <span>Улица Правды, 8, корпус 27, офис 207</span>
+        </address>
+        <div>
+          <strong>По вопросам оборудования</strong>
+          <a href="mailto:mail@eltexcm.ru">mail@eltexcm.ru</a>
+          <a class="contact-source" href="https://eltexcm.ru/kontakty.html" target="_blank" rel="noopener">Все контакты <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <small>Независимый концепт сайта</small>
+    </div>
+  </footer>
+
+  <dialog class="drawer" id="quote-dialog" aria-labelledby="quote-title">
+    <header class="drawer-head">
+      <h2 id="quote-title">Черновик запроса</h2>
+      <button class="close" type="button" data-close aria-label="Закрыть запрос" autofocus>×</button>
+    </header>
+    <p id="quote-summary" class="drawer-description"></p>
+    <label class="form-field">Контакт для ответа <span>(необязательно)</span><input id="reply-contact" autocomplete="email" placeholder="Иван, name@company.ru"></label>
+    <label class="form-field">Комментарий <span>(необязательно)</span><textarea id="quote-note" rows="3" placeholder="Сроки, адрес поставки или вопрос по оборудованию"></textarea></label>
+    <label class="form-field">Текст запроса<textarea id="quote-preview" rows="9" readonly></textarea></label>
+    <p class="drawer-description" id="quote-status" role="status">Кнопка «Открыть в почте» создаёт черновик письма.</p>
+    <div class="drawer-actions">
+      <a class="button button-dark" id="open-email" href="mailto:mail@eltexcm.ru">Открыть в почте <span aria-hidden="true">↗</span></a>
+      <button class="text-button" id="copy-draft" type="button">Скопировать текст</button>
+      <button class="text-button" id="download" type="button">Скачать TXT ↓</button>
+      <button class="text-button" id="download-request-package" type="button" hidden>Скачать запрос с планами ZIP ↓</button>
+    </div>
+  </dialog>
+
+  <dialog class="drawer" id="case-dialog" aria-labelledby="case-title">
+    <header class="drawer-head">
+      <h2 id="case-title">Ведомость ЭТМ</h2>
+      <button class="close" type="button" data-close aria-label="Закрыть ведомость" autofocus>×</button>
+    </header>
+    <p class="drawer-description" id="case-description">Оборудование для Wi-Fi в логистическом центре.</p>
+    <div id="case-rows"></div>
+    <div class="drawer-actions">
+      <button class="button button-dark" id="add-case" type="button">Взять за основу <span aria-hidden="true">→</span></button>
+      <a class="text-button" id="case-source" href="https://eltexcm.ru/cases/osnashhenie-kommutacionnym-oborudovaniem-logisticheskogo-centra-etm-v-ekb.html" target="_blank" rel="noopener">Оригинал кейса ↗</a>
+    </div>
+  </dialog>
+  <dialog class="drawer article-drawer" id="article-dialog" aria-labelledby="article-title">
+    <header class="drawer-head">
+      <h2 id="article-title"></h2>
+      <button class="close" type="button" data-close aria-label="Закрыть карточку">×</button>
+    </header>
+    <div id="article-content"></div>
+    <form class="article-add" id="article-add">
+      <label for="article-quantity">Количество для ведомости</label>
+      <input id="article-quantity" name="quantity" type="number" min="1" max="999999" step="1" inputmode="numeric" value="1" required>
+      <button class="button button-dark" type="submit">Добавить в ведомость <span aria-hidden="true">↗</span></button>
+    </form>
+    <div class="drawer-actions" id="article-actions"></div>
+  </dialog>
+  <dialog class="drawer documents-drawer" id="documents-dialog" aria-labelledby="documents-title">
+    <header class="drawer-head">
+      <h2 id="documents-title">Документы по ведомости</h2>
+      <button class="close" type="button" data-close aria-label="Закрыть документы">×</button>
+    </header>
+    <p class="drawer-description" id="documents-summary"></p>
+    <div class="drawer-actions">
+      <button class="button button-outline" type="button" id="documents-export">Скачать список XLSX <span aria-hidden="true">↓</span></button>
+      <button class="button button-dark" type="button" id="documents-request">Запросить недостающие <span aria-hidden="true">↗</span></button>
+    </div>
+    <div id="documents-list"></div>
+  </dialog>
+</body>
+</html>

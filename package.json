@@ -1,0 +1,14 @@
+{
+  "name": "eltex-mes2300",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/product.js --bundle --minify --format=iife --target=es2020 --outfile=product.bundle.js && esbuild src/export-xlsx.js --bundle --minify --format=iife --global-name=EltexXlsx --target=es2020 --outfile=vendor/export-xlsx.js"
+  },
+  "dependencies": {
+    "three": "0.187.0",
+    "fflate": "0.8.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
