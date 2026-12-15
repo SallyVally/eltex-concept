@@ -8,8 +8,6 @@
   let choice = previewMotion === "on" || previewMotion === "off" ? previewMotion : null;
   try { choice ??= localStorage.getItem(preferenceKey); } catch {}
   const compact = matchMedia("(max-width: 760px)");
-  const pointer = { x: 0, y: 0 };
-  const light = { x: 0, y: 0 };
 
   const vertexSource = `#version 300 es
     void main() {
@@ -21,7 +19,7 @@
   const fragmentSource = `#version 300 es
     precision highp float;
     out vec4 pixel;
-    uniform vec2 uResolution, uLight, uBend;
+    uniform vec2 uResolution;
     uniform float uTime, uCompact;
     const vec3 paper = vec3(245., 242., 235.) / 255.;
     const float miss = 20.;
@@ -32,17 +30,10 @@
       return mat2(c, s, -s, c);
     }
 
-    vec2 waveAt(float x) {
-      return rotation(x*1.35)*uBend;
-    }
-
     vec3 fold(vec3 p) {
-      vec2 wave = waveAt(p.x);
       p.y -= .16*sin(p.x*1.65) - .035*p.x*p.x;
       p.z -= .31*cos(p.x*1.13) + .13*p.x;
-      p.y -= .205*wave.y;
-      p.z -= .094*wave.x;
-      float twist = .38 + .71*sin(p.x*.92+.48) + .18*wave.x;
+      float twist = .38 + .71*sin(p.x*.92+.48);
       p.yz = rotation(-twist)*p.yz;
       return p;
     }
@@ -91,7 +82,7 @@
     }
 
     vec3 lamps(vec3 reflected, vec3 position) {
-      float drift = sin(uTime*.64-.65)*.54 + uLight.x*.17;
+      const float drift = -.327;
       float key = gauss((reflected.y + .57 - drift - reflected.x*.46)*3.6)
                     * gauss((reflected.x+.19)*.93);
       float slit = gauss((reflected.y - .38 + reflected.x*.69 + drift*.63)*17.0);
@@ -103,13 +94,28 @@
 
     vec3 transmittedLight(vec3 exit, vec3 ray) {
       vec2 background = exit.xy + ray.xy * ((-2.7-exit.z)/min(ray.z,-.24));
-      float drift = sin(uTime*.67-.65)*.77 + uLight.y*.15;
+      const float drift = -.466;
       float darkFlag = gauss((background.y + background.x*.36 - drift + .36)*1.45);
       float whiteStrip = gauss((background.y - background.x*.28 + drift*.66 - .29)*4.7);
       float blueStrip = gauss((background.y - background.x*.27 + drift*.59 + .64)*6.0);
       return paper - darkFlag*vec3(.33,.333,.34)
                    + whiteStrip*vec3(.19,.20,.205)
                    - blueStrip*vec3(.115,.083,.045);
+    }
+
+    vec3 signalLight(vec3 entry, vec3 exit, vec2 channel, float direction, float phase, vec3 hue) {
+      vec2 crossSectionRay = exit.yz - entry.yz;
+      float depth = dot(channel - entry.yz, crossSectionRay) / max(dot(crossSectionRay, crossSectionRay), .00001);
+      vec3 nearest = mix(entry, exit, clamp(depth, 0., 1.));
+      float radius = length(nearest.yz - channel);
+      float ahead = mod(direction * nearest.x - uTime * 1.18 + phase + 1.6, 3.2) - 1.6;
+      float head = gauss(ahead * 10.);
+      float tail = exp(min(ahead, 0.) * 4.3) * (1. - smoothstep(-.08, .03, ahead));
+      float endFade = 1. - smoothstep(2.40, 2.58, abs(nearest.x));
+      float core = gauss(radius * 44.);
+      float halo = gauss(radius * 15.);
+      return endFade * (hue * (core * (.07 + tail * .88) + halo * head * .43)
+                       + vec3(.38, .44, .54) * core * head);
     }
 
     vec3 shade(vec3 origin, vec3 ray, float surface) {
@@ -140,12 +146,15 @@
       transmission = mix(transmission,internal,smoothstep(.86,1.,sineSquared));
 
       float edge = smoothstep(.23,.48,1.-abs(normal.z));
-      float sweep = sin(uTime*.62-.65)*1.48 + uLight.x*.26;
-      float blue = gauss((local.x - sweep)*1.19)*edge;
+      float blue = gauss((local.x + .896)*1.19)*edge;
       float rim = smoothstep(.40,.81,1.-facing) * blue;
       vec3 color = mix(transmission,reflection,fresnel);
       color = mix(color,color*vec3(.28,.52,.97)+vec3(.012,.026,.13),blue*.68);
       color += rim*vec3(.041,.096,.27);
+      vec3 localExit = fold(exit);
+      vec3 forwardSignal = signalLight(local, localExit, vec2(-.21, .00), 1., .48, vec3(.07,.34,1.));
+      vec3 returnSignal = signalLight(local, localExit, vec2(.21, -.02), -1., -.46, vec3(.15,.65,1.));
+      color += (forwardSignal + returnSignal) * mix(.26, .83, 1. - fresnel);
       color += roughness*.025;
       return color;
     }
@@ -169,8 +178,7 @@
         color = shade(origin,ray,distance);
       } else {
         vec2 shadow = pose*(screen*3.14 - vec2(x+.08,.28));
-        float projectedBend = .15*waveAt(shadow.x).y;
-        float penumbra = gauss((shadow.y+.58-.16*sin(shadow.x*1.65)-projectedBend)*3.1)
+        float penumbra = gauss((shadow.y+.58-.16*sin(shadow.x*1.65))*3.1)
                        * (1.-smoothstep(2.10,2.78,abs(shadow.x)));
         color -= penumbra*vec3(.038,.041,.045)*smoothstep(.0,.24,uv.x);
       }
@@ -218,8 +226,6 @@
       gl,
       resolution: gl.getUniformLocation(program, "uResolution"),
       time: gl.getUniformLocation(program, "uTime"),
-      light: gl.getUniformLocation(program, "uLight"),
-      bend: gl.getUniformLocation(program, "uBend"),
       compact: gl.getUniformLocation(program, "uCompact"),
     };
   }
@@ -272,22 +278,10 @@
       needsResize = false;
     }
 
-    if (animate) {
-      elapsed += Math.min(delta, 250) / 1000;
-      const ease = 1 - Math.exp(-delta*.0045);
-      light.x += (pointer.x - light.x)*ease;
-      light.y += (pointer.y - light.y)*ease;
-    }
+    if (animate) elapsed += Math.min(delta, 250) / 1000;
 
     previous = now;
-    const resting = choice === null && motion.matches;
-    const time = resting ? 0 : elapsed;
-    const entrance = Math.min(time / .78, 1);
-    const amplitude = entrance*entrance*(3 - 2*entrance) * (compact.matches ? .86 : 1);
-    const phase = time*1.34;
-    gl.uniform1f(state.time, time);
-    gl.uniform2f(state.light, resting ? 0 : light.x, resting ? 0 : light.y);
-    gl.uniform2f(state.bend, amplitude*Math.cos(phase), -amplitude*Math.sin(phase));
+    gl.uniform1f(state.time, choice === null && motion.matches ? 0 : elapsed);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (canvas.hidden) {
       canvas.hidden = false;
@@ -347,13 +341,4 @@
     schedule();
   });
   updateMotionButton();
-
-  const cover = stage.closest(".cover");
-  cover.addEventListener("pointermove", event => {
-    if (!isPlaying() || event.pointerType !== "mouse") return;
-    const area = cover.getBoundingClientRect();
-    pointer.x = (event.clientX - area.left)/area.width - .5;
-    pointer.y = .5 - (event.clientY - area.top)/area.height;
-  }, { passive: true });
-  cover.addEventListener("pointerleave", () => { pointer.x = pointer.y = 0; });
 })();
