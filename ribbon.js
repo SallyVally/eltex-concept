@@ -19,7 +19,7 @@
   const fragmentSource = `#version 300 es
     precision highp float;
     out vec4 pixel;
-    uniform vec2 uResolution;
+    uniform vec2 uResolution, uBend;
     uniform float uTime, uCompact;
     const vec3 paper = vec3(245., 242., 235.) / 255.;
     const float miss = 20.;
@@ -30,10 +30,17 @@
       return mat2(c, s, -s, c);
     }
 
+    vec2 bendAt(float x) {
+      return rotation(x * 1.26) * uBend;
+    }
+
     vec3 fold(vec3 p) {
+      vec2 bend = bendAt(p.x);
       p.y -= .16*sin(p.x*1.65) - .035*p.x*p.x;
       p.z -= .31*cos(p.x*1.13) + .13*p.x;
-      float twist = .38 + .71*sin(p.x*.92+.48);
+      p.y -= .145 * bend.y;
+      p.z -= .070 * bend.x;
+      float twist = .38 + .71*sin(p.x*.92+.48) + .14 * bend.x;
       p.yz = rotation(-twist)*p.yz;
       return p;
     }
@@ -178,7 +185,8 @@
         color = shade(origin,ray,distance);
       } else {
         vec2 shadow = pose*(screen*3.14 - vec2(x+.08,.28));
-        float penumbra = gauss((shadow.y+.58-.16*sin(shadow.x*1.65))*3.1)
+        float shadowBend = .10 * bendAt(shadow.x).y;
+        float penumbra = gauss((shadow.y+.58-.16*sin(shadow.x*1.65)-shadowBend)*3.1)
                        * (1.-smoothstep(2.10,2.78,abs(shadow.x)));
         color -= penumbra*vec3(.038,.041,.045)*smoothstep(.0,.24,uv.x);
       }
@@ -226,6 +234,7 @@
       gl,
       resolution: gl.getUniformLocation(program, "uResolution"),
       time: gl.getUniformLocation(program, "uTime"),
+      bend: gl.getUniformLocation(program, "uBend"),
       compact: gl.getUniformLocation(program, "uCompact"),
     };
   }
@@ -281,7 +290,12 @@
     if (animate) elapsed += Math.min(delta, 250) / 1000;
 
     previous = now;
-    gl.uniform1f(state.time, choice === null && motion.matches ? 0 : elapsed);
+    const time = choice === null && motion.matches ? 0 : elapsed;
+    const onset = Math.min(time / .85, 1);
+    const strength = onset * onset * (3 - 2 * onset) * (compact.matches ? .92 : 1);
+    const phase = time * .85;
+    gl.uniform1f(state.time, time);
+    gl.uniform2f(state.bend, strength * Math.cos(phase), -strength * Math.sin(phase));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (canvas.hidden) {
       canvas.hidden = false;
