@@ -7,6 +7,7 @@
   const add = document.querySelector("#kit-add");
   const sheetLink = document.querySelector("#kit-sheet");
   const { first, second, cable } = form.elements;
+  const coverLength = document.querySelector(".cover-length");
 
   function getParts() {
     const components = [`MES2300-24P_${first.value}`, `MES2300-24P_${second.value}`, cable.value];
@@ -16,6 +17,7 @@
   }
 
   function refreshKit() {
+    if (coverLength) for (const control of coverLength.querySelectorAll("input")) control.checked = control.value === cable.value;
     const parts = getParts();
     list.innerHTML = parts.map(({ item, quantity, onSheet, installedQuantity, needed, pending }) => `
       <li>
@@ -42,6 +44,11 @@
   }
 
   form.addEventListener("change", refreshKit);
+  coverLength?.addEventListener("change", event => {
+    if (!event.target.matches('input[name="cover-length"]')) return;
+    cable.value = event.target.value;
+    cable.dispatchEvent(new Event("change", { bubbles: true }));
+  });
   document.addEventListener("worksheetchange", refreshKit);
   document.querySelector("[data-kit-from-product]").addEventListener("click", () => {
     first.value = new FormData(productOptions).get("sku").endsWith("_DC") ? "DC" : "AC";

@@ -29,7 +29,7 @@ function contactShadow(x, z) {
   return shadow;
 }
 
-function plug(position, jacket) {
+export function plug(position, jacket) {
   const connector = new Group();
   connector.position.copy(position);
   const metal = new MeshStandardMaterial({ color: "#87929e", roughness: .32, metalness: .82 });

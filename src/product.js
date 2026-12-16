@@ -6,6 +6,7 @@ import {
 } from "three";
 import { makeMES2300 } from "./mes2300.js";
 import { mountKitScene } from "./kit-scene.js";
+import { mountConnectionCover } from "./connection-cover.js";
 
 const cameraStage = document.querySelector(".product-camera");
 const canvas = document.querySelector("#product-canvas");
@@ -54,6 +55,7 @@ function studioReflection(renderer) {
 }
 
 mountKitScene(studioReflection, reducedMotion, fullMotion);
+mountConnectionCover(studioReflection, reducedMotion, fullMotion);
 
 const lightTravel = { value: 0 };
 

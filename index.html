@@ -8,11 +8,11 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Элтекс Коммуникации — концепт сайта">
   <meta property="og:description" content="Каталог сетевого оборудования, проверка спецификаций и сборка комплектов.">
-  <meta property="og:image" content="https://sallyvally.github.io/eltex-concept/assets/mes-studio.webp">
+  <meta property="og:image" content="https://sallyvally.github.io/eltex-concept/assets/connection-wide.webp">
   <title>Сетевое оборудование · Элтекс Коммуникации</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="worksheet.css">
-  <link rel="stylesheet" href="cover.css?v=3">
+  <link rel="stylesheet" href="cover.css?v=4">
   <link rel="stylesheet" href="product.css">
   <link rel="stylesheet" href="kit.css">
   <link rel="stylesheet" href="request.css">
@@ -23,11 +23,10 @@
   <script defer src="vendor/export-xlsx.js"></script>
   <script defer src="app.js?v=2"></script>
   <script defer src="revision.js"></script>
-  <script defer src="kit.js"></script>
+  <script defer src="kit.js?v=2"></script>
   <script defer src="request-data.js"></script>
   <script defer src="request.js?v=2"></script>
-  <script defer src="ribbon.js?v=4"></script>
-  <script defer src="product.bundle.js"></script>
+  <script defer src="product.bundle.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip" href="#specification">К проверке спецификации</a>
@@ -64,25 +63,34 @@
 
   <main id="main">
     <section class="cover" aria-labelledby="page-title">
-      <div class="cover-art" aria-hidden="true">
-        <picture>
-          <source media="(max-width: 760px)" srcset="assets/ribbon-compact.webp">
-          <img class="cover-still" src="assets/ribbon.webp" alt="" width="994" height="827" fetchpriority="high">
-        </picture>
-        <canvas id="ribbon-canvas" hidden></canvas>
-      </div>
-      <button class="cover-motion" type="button" aria-controls="ribbon-canvas" hidden>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="cover-motion-play" d="M5 3l8 5-8 5z"/><path class="cover-motion-pause" d="M4 3h3v10H4zm5 0h3v10H9z"/></svg>
-        <span>Включить анимацию</span>
-      </button>
       <div class="frame cover-layout">
         <header class="cover-heading">
-          <h1 id="page-title">ЭЛТЕКС<span>Коммуникации</span></h1>
-          <p>Сетевое оборудование<br>для бизнеса и операторов связи</p>
+          <p class="cover-model">MES2300-24P <span>·</span> 10 Гбит/с</p>
+          <h1 id="page-title">Два коммутатора.<br>Один кабель.</h1>
+          <p>Соедините два порта SFP+ и проверьте, чего не хватает для подключения.</p>
         </header>
+        <div class="cover-art">
+          <picture>
+            <source media="(max-width: 960px)" srcset="assets/connection-compact.webp">
+            <img class="cover-still" src="assets/connection-wide.webp" alt="Кабель DAC соединяет порты XG1 двух MES2300-24P" width="1240" height="780" fetchpriority="high">
+          </picture>
+          <canvas id="connection-canvas" aria-hidden="true" hidden></canvas>
+          <button class="cover-motion" type="button" aria-controls="connection-canvas" hidden>
+            <span aria-hidden="true" class="cover-motion-play">▶</span><span aria-hidden="true" class="cover-motion-pause">Ⅱ</span>
+            <span class="cover-motion-label">Включить анимацию</span>
+          </button>
+        </div>
         <div class="cover-actions">
-          <a class="button cover-check" href="#specification">Проверить спецификацию <span aria-hidden="true">↓</span></a>
-          <a class="cover-catalog" href="#catalog">Открыть каталог <span aria-hidden="true">↘</span></a>
+          <fieldset class="cover-length">
+            <legend>Длина кабеля DAC</legend>
+            <label><input type="radio" name="cover-length" value="RSM10PDAC1" checked><span>1 м</span></label>
+            <label><input type="radio" name="cover-length" value="RSM10PDAC2"><span>2 м</span></label>
+          </fieldset>
+          <a class="button cover-check" href="#kit-order">Проверить подключение <span aria-hidden="true">↘</span></a>
+          <div class="cover-links">
+            <a class="cover-catalog" href="#catalog">Открыть каталог</a>
+            <a class="cover-catalog" href="#specification">Загрузить спецификацию</a>
+          </div>
         </div>
       </div>
     </section>
@@ -347,7 +355,7 @@
           </div>
           <figcaption>Кабель DAC соединяет порты XG1 двух коммутаторов. Длина на схеме условная.</figcaption>
         </figure>
-        <form class="kit-order" id="kit-order">
+        <form class="kit-order" id="kit-order" tabindex="-1">
           <fieldset>
             <legend>Исполнения и длина</legend>
             <div class="kit-options">
