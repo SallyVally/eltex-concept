@@ -48,6 +48,9 @@ const copyDraft = document.querySelector("#copy-draft");
 const undoSheet = document.querySelector("#undo-sheet");
 const exportSheet = document.querySelector("#export-sheet");
 const clearSheet = document.querySelector("#clear-sheet");
+const worksheetShortcut = document.querySelector("#worksheet-shortcut");
+const mastheadQuote = document.querySelector("#masthead-quote");
+const worksheetFeedback = document.querySelector("#worksheet-feedback");
 const sheetStorageKey = "eltex-corporate.worksheet.v1";
 const sheetHistory = [];
 
@@ -218,6 +221,7 @@ function renderSheet() {
   exportSheet.disabled = !rows.length;
   clearSheet.disabled = !rows.length;
   document.querySelector("#sheet-resume").hidden = sheet.hidden || !rows.length;
+  updateWorksheetLinks();
   document.dispatchEvent(new Event("worksheetchange"));
 }
 
@@ -269,11 +273,12 @@ function showMode(list) {
   helpForm.hidden = list;
 }
 
-function revealSheet() {
+function revealSheet({ scroll = true } = {}) {
   sheet.hidden = false;
-  openIntake(false);
+  if (scroll) openIntake(false);
   renderSheet();
   saveSheet();
+  if (!scroll) return;
   sheetTitle.focus({ preventScroll: true });
   sheet.scrollIntoView();
 }
@@ -442,17 +447,27 @@ function worksheetParts(requirements, installed = []) {
   });
 }
 
-function addWorksheetParts(parts, label, context = "") {
+function addWorksheetParts(parts, label, context = "", { scroll = true } = {}) {
   rememberSheet();
-  stopUpload();
-  matchRow = null;
-  renderCatalog();
+  if (scroll) {
+    stopUpload();
+    matchRow = null;
+  }
   for (const [sku, quantity] of parts) addToSheet(sku, quantity, label);
   if (context && !worksheetNotes.some(note => note.context === context)) {
     worksheetNotes.push({ articles: parts.map(([sku]) => sku), context });
   }
   confirmed.open = true;
-  revealSheet();
+  if (scroll) renderCatalog();
+  revealSheet({ scroll });
+}
+
+function addFromCatalog(sku, quantity, label) {
+  addWorksheetParts([[sku, quantity]], label, "", { scroll: false });
+  const total = catalogWorksheetItems().get(sku);
+  worksheetFeedback.textContent = total.pending
+    ? `${sku}. Добавлено ${quantity} шт. Итоговое количество нужно уточнить.`
+    : `${sku}. Добавлено ${quantity} шт., всего в ведомости ${total.quantity} шт.`;
 }
 
 function getCatalogMatches() {
@@ -478,6 +493,38 @@ function catalogProductLink(product) {
   return `<a href="${escapeHtml(product.url)}" data-article="${sku}">${sku} ↗</a>`;
 }
 
+function catalogWorksheetItems() {
+  const items = new Map();
+  if (usingExample) return items;
+  for (const row of rows) {
+    if (!row.selected) continue;
+    const item = items.get(row.selected) ?? { quantity: 0, pending: false };
+    if (rowStatus(row) === "ready") item.quantity += row.quantity;
+    else item.pending = true;
+    items.set(row.selected, item);
+  }
+  return items;
+}
+
+function updateCatalogWorksheet() {
+  const items = catalogWorksheetItems();
+  for (const status of catalogRows.querySelectorAll("[data-on-sheet]")) {
+    const item = items.get(status.dataset.onSheet);
+    const message = item?.pending ? "Кол-во уточняется" : item ? `${item.quantity} шт. в ведомости` : "";
+    status.hidden = !message;
+    status.textContent = message;
+  }
+}
+
+function updateWorksheetLinks() {
+  worksheetShortcut.hidden = !rows.length;
+  worksheetShortcut.querySelector("b").textContent = rows.length.toLocaleString("ru-RU");
+  const qualifier = usingExample ? "учебный пример, " : "";
+  worksheetShortcut.setAttribute("aria-label", `Ведомость, ${qualifier}${rows.length} ${countForm(rows.length, "positions")}`);
+  mastheadQuote.hidden = !worksheetShortcut.hidden;
+  updateCatalogWorksheet();
+}
+
 function renderCatalog() {
   const matches = getCatalogMatches();
   const editedRow = rows.find(row => row.id === matchRow);
@@ -494,11 +541,15 @@ function renderCatalog() {
   catalogRows.innerHTML = matches.length ? matches.slice(0, limit).map(product => `
     <article class="catalog-row">
       <div>${catalogProductLink(product)}<p>${escapeHtml(product.title)}${product.power ? ` · ${escapeHtml(product.power)}` : ""}</p></div>
-      <button type="button" class="button button-outline" data-add="${escapeHtml(product.sku)}" aria-label="${editedRow ? "Выбрать" : "Добавить"} ${escapeHtml(product.sku)}">${editedRow ? "Выбрать" : "В ведомость +"} </button>
+      <div class="catalog-add">
+        <button type="button" class="button button-outline" data-add="${escapeHtml(product.sku)}" aria-label="${editedRow ? "Выбрать" : "Добавить"} ${escapeHtml(product.sku)}">${editedRow ? "Выбрать" : "В ведомость +"}</button>
+        ${editedRow ? "" : `<small data-on-sheet="${escapeHtml(product.sku)}" hidden></small>`}
+      </div>
     </article>
   `).join("") : '<div class="catalog-empty"><p>Совпадений в каталоге не найдено.</p><button class="text-button" type="button" data-clear-catalog>Сбросить поиск и фильтр</button></div>';
   catalogMore.dataset.limit = limit;
   catalogMore.hidden = matches.length <= limit;
+  updateCatalogWorksheet();
 }
 
 function showCase(key) {
@@ -873,21 +924,23 @@ document.addEventListener("click", event => {
   } else if (control.matches("[data-mes2300-sku]")) {
     productOptions.elements.sku.value = control.dataset.mes2300Sku;
     updateProductDatasheet();
+  } else if (control === worksheetShortcut) {
+    openIntake(false);
   } else if (control.matches("[data-add]")) {
-    rememberSheet();
     const edited = rows.find(row => row.id === matchRow);
     const sku = control.dataset.add;
     if (edited) {
+      rememberSheet();
       edited.selected = sku;
       edited.candidates = [sku];
       edited.deferred = false;
       matchRow = null;
       renderCatalog();
+      stopUpload();
+      revealSheet();
     } else {
-      addToSheet(sku, 1, "Добавлено из каталога");
+      addFromCatalog(sku, 1, "Добавлено из каталога");
     }
-    stopUpload();
-    revealSheet();
   } else if (control.matches("[data-quote]")) {
     showQuote();
   } else if (control.matches("[data-open-case]")) {

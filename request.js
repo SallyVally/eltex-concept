@@ -25,9 +25,11 @@
   const inCatalog = value => productCatalog.get(value.trim()) ?? indexed.get(modelKey(value));
   const href = (url, label) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${label} <span aria-hidden="true">↗</span></a>`;
   const specialistLink = (mode, label) => `<a class="text-button" href="#request-workbench" data-request-mode="${mode}" data-request-sku="${escapeHtml(activeArticle.sku)}">${label} <span aria-hidden="true">↘</span></a>`;
+  let articleSource;
 
-  function showArticle(product) {
+  function showArticle(product, source) {
     activeArticle = product;
+    articleSource = source;
     const facts = articleFacts(product.sku);
     const profile = requestProfiles.get(product.sku);
     document.querySelector("#article-title").textContent = product.sku;
@@ -372,7 +374,7 @@
     if (!control || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (control.matches("[data-article], [data-current-article]")) {
       const product = productCatalog.get(control.dataset.article ?? productOptions.elements.sku.value);
-      if (product) { event.preventDefault(); showArticle(product); }
+      if (product) { event.preventDefault(); showArticle(product, control); }
     } else if (control.dataset.requestMode) {
       const fromCard = article.open;
       if (fromCard) article.close();
@@ -391,7 +393,9 @@
     const quantity = articleAdd.elements.quantity.valueAsNumber;
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > quantityLimit) return;
     article.close();
-    addWorksheetParts([[activeArticle.sku, quantity]], "Добавлено из карточки оборудования");
+    const label = "Добавлено из карточки оборудования";
+    if (catalogRows.contains(articleSource) && !matchRow) addFromCatalog(activeArticle.sku, quantity, label);
+    else addWorksheetParts([[activeArticle.sku, quantity]], label);
   });
   article.addEventListener("click", event => {
     if (!event.target.closest("[data-article-quote]")) return;

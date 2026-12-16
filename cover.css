@@ -35,6 +35,19 @@ html { scroll-padding-top: 81px; }
   font-size: 14px;
 }
 .masthead .button-outline:hover { background: #eae6dc; }
+.worksheet-shortcut { white-space: nowrap; }
+.worksheet-shortcut b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding-inline: 5px;
+  background: #e3e7fb;
+  color: var(--blue);
+  font: 650 12px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.worksheet-shortcut.button-outline { gap: 8px; }
 .mobile-navigation { display: none; }
 
 .cover {
@@ -225,6 +238,9 @@ html { scroll-padding-top: 81px; }
 .catalog-row { min-height: 76px; }
 .catalog-row p { font-size: 14px; }
 .catalog-row a { display: inline-block; padding-block: 5px; }
+.catalog-add { display: grid; justify-items: end; gap: 3px; }
+.catalog-add small { color: #3b4e89; font-size: 13px; white-space: nowrap; }
+.catalog-add .button { min-height: 44px; }
 .catalog .more { margin-top: 5px; }
 .product-datasheet { margin-top: 16px; }
 .projects-section { padding-block: clamp(35px, 5vw, 74px) clamp(36px, 6vw, 86px); }
@@ -369,6 +385,7 @@ html { scroll-padding-top: 81px; }
   .masthead .wordmark strong { font-size: 17px; }
   .masthead .wordmark small { font-size: 6px; }
   .masthead .mark { width: 20px; }
+  .masthead .worksheet-shortcut { gap: 5px; font-size: 13px; padding-inline: 6px; }
   .cover-check { gap: 12px; padding-inline: 14px; }
   .cover-motion { right: 12px; bottom: auto; top: 57%; padding-inline: 7px; font-size: 12px; }
 }
