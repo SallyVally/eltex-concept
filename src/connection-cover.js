@@ -186,7 +186,7 @@ export function mountConnectionCover(environment, reducedMotion, forceMotion) {
   const motionButton = art.querySelector(".cover-motion");
   const kit = document.querySelector("#kit-order");
   const narrow = matchMedia("(max-width: 960px)");
-  const key = "eltex-corporate.cover-motion";
+  const key = "eltex-corporate.connection-motion";
   let choice = forceMotion ? "on" : null;
   try { choice ??= localStorage.getItem(key); } catch {}
   let studio, visible, requested, elapsed = 0, previous = 0, dirty = true, suspended = false;

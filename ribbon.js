@@ -1,7 +1,7 @@
 (() => {
-  const stage = document.querySelector(".cover-art");
   const canvas = document.querySelector("#ribbon-canvas");
-  const motionButton = document.querySelector(".cover-motion");
+  const stage = canvas.parentElement;
+  const motionButton = document.querySelector(".ribbon-motion");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const previewMotion = new URLSearchParams(location.search).get("motion");
   const preferenceKey = "eltex-corporate.cover-motion";

@@ -12,7 +12,7 @@
   <title>Сетевое оборудование · Элтекс Коммуникации</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="worksheet.css">
-  <link rel="stylesheet" href="cover.css?v=4">
+  <link rel="stylesheet" href="cover.css?v=5">
   <link rel="stylesheet" href="product.css">
   <link rel="stylesheet" href="kit.css">
   <link rel="stylesheet" href="request.css">
@@ -26,7 +26,8 @@
   <script defer src="kit.js?v=2"></script>
   <script defer src="request-data.js"></script>
   <script defer src="request.js?v=2"></script>
-  <script defer src="product.bundle.js?v=2"></script>
+  <script defer src="ribbon.js?v=5"></script>
+  <script defer src="product.bundle.js?v=3"></script>
 </head>
 <body id="top">
   <a class="skip" href="#specification">К проверке спецификации</a>
@@ -62,17 +63,44 @@
   <p class="sr-only" id="worksheet-feedback" role="status" aria-atomic="true"></p>
 
   <main id="main">
-    <section class="cover" aria-labelledby="page-title">
+    <section class="ribbon-cover" aria-labelledby="page-title">
+      <div class="ribbon-art" aria-hidden="true">
+        <picture>
+          <source media="(max-width: 760px)" srcset="assets/ribbon-compact.webp">
+          <img src="assets/ribbon.webp" alt="" width="994" height="827" fetchpriority="high">
+        </picture>
+        <canvas id="ribbon-canvas" hidden></canvas>
+      </div>
+      <div class="frame ribbon-layout">
+        <header class="ribbon-heading">
+          <h1 id="page-title">ЭЛТЕКС<span>Коммуникации</span></h1>
+          <p>Сетевое оборудование<br>для бизнеса и операторов связи</p>
+        </header>
+        <div class="ribbon-actions">
+          <a class="button ribbon-check" href="#connection-demo">Проверить подключение <span aria-hidden="true">↓</span></a>
+          <div class="ribbon-links">
+            <a href="#catalog">Открыть каталог</a>
+            <a href="#specification">Загрузить спецификацию</a>
+          </div>
+        </div>
+      </div>
+      <button class="cover-motion ribbon-motion" type="button" aria-controls="ribbon-canvas" hidden>
+        <span aria-hidden="true" class="cover-motion-play">▶</span><span aria-hidden="true" class="cover-motion-pause">Ⅱ</span>
+        <span class="cover-motion-label">Включить анимацию</span>
+      </button>
+    </section>
+
+    <section class="cover" id="connection-demo" aria-labelledby="connection-demo-title" tabindex="-1">
       <div class="frame cover-layout">
         <header class="cover-heading">
           <p class="cover-model">MES2300-24P <span>·</span> 10 Гбит/с</p>
-          <h1 id="page-title">Два коммутатора.<br>Один кабель.</h1>
+          <h2 id="connection-demo-title">Два коммутатора.<br>Один кабель.</h2>
           <p>Соедините два порта SFP+ и проверьте, чего не хватает для подключения.</p>
         </header>
         <div class="cover-art">
           <picture>
             <source media="(max-width: 960px)" srcset="assets/connection-compact.webp">
-            <img class="cover-still" src="assets/connection-wide.webp" alt="Кабель DAC соединяет порты XG1 двух MES2300-24P" width="1240" height="780" fetchpriority="high">
+            <img class="cover-still" src="assets/connection-wide.webp" alt="Кабель DAC соединяет порты XG1 двух MES2300-24P" width="1240" height="780" loading="lazy">
           </picture>
           <canvas id="connection-canvas" aria-hidden="true" hidden></canvas>
           <button class="cover-motion" type="button" aria-controls="connection-canvas" hidden>
@@ -86,11 +114,7 @@
             <label><input type="radio" name="cover-length" value="RSM10PDAC1" checked><span>1 м</span></label>
             <label><input type="radio" name="cover-length" value="RSM10PDAC2"><span>2 м</span></label>
           </fieldset>
-          <a class="button cover-check" href="#kit-order">Проверить подключение <span aria-hidden="true">↘</span></a>
-          <div class="cover-links">
-            <a class="cover-catalog" href="#catalog">Открыть каталог</a>
-            <a class="cover-catalog" href="#specification">Загрузить спецификацию</a>
-          </div>
+          <a class="button cover-check" href="#kit-order">Собрать комплект <span aria-hidden="true">↘</span></a>
         </div>
       </div>
     </section>
