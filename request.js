@@ -12,8 +12,11 @@
   const fileLimit = 25_000_000;
   const projectAnswers = new Map();
   const lastDraftByKind = new Map();
+  const lastStepByKind = new Map();
+  const visitedSteps = new Map();
   let activeArticle;
   let activeMode;
+  let stepIndex = 0;
   let assessment;
   let plans = [];
 
@@ -99,49 +102,92 @@
       `<option value="${value}">${name}</option>`).join("")}</select></label>`;
   }
 
+  function choices(name, label, values) {
+    return `<fieldset class="request-choice-field request-full" data-request-choices="${name}">
+      <legend>${label}</legend>
+      <select class="sr-only" aria-hidden="true" tabindex="-1" name="${name}">${values.map(([value, name]) =>
+        `<option value="${value}">${name}</option>`).join("")}</select>
+      <div class="request-choice-grid">${values.map(([value, text, description]) =>
+        `<button type="button" class="request-choice" data-choice="${value}" aria-pressed="false">
+          <strong>${text}</strong>${description ? `<small>${description}</small>` : ""}<span aria-hidden="true">↗</span>
+        </button>`).join("")}</div></fieldset>`;
+  }
+
   function textarea(name, label, placeholder) {
     return `<label class="request-field request-full" for="request-${name}">${label}<textarea id="request-${name}" name="${name}" rows="3" maxlength="1600" placeholder="${placeholder}"></textarea></label>`;
   }
 
   function modelField(name, label, placeholder = "Артикул Eltex или другая модель") {
-    return field(name, label, `list="request-products" autocomplete="off" maxlength="180" placeholder="${placeholder}"`);
+    return `<div class="request-model request-full" data-model-field="${name}">
+      ${field(name, label, `autocomplete="off" maxlength="180" placeholder="${placeholder}"`)}
+      <div class="request-suggestions" aria-label="Совпадения в каталоге"></div>
+    </div>`;
   }
 
-  function commonForm(title, text, fields, label, example = "") {
-    return `<h3>${title}</h3><p class="request-intro">${text}</p>
-      <div class="request-fields">${fields}</div><div class="request-actions">
-      <button class="button button-dark" type="submit">${label} <span aria-hidden="true">↗</span></button>
-      ${example ? `<button class="text-button" type="button" data-request-example>${example}</button>` : ""}</div>`;
+  function commonForm(title, steps, label, example = "") {
+    return `<div class="request-flow-header">
+      <p class="request-flow-title">${title}</p>
+      <span class="request-step-count" aria-live="polite"></span>
+      </div>
+      <nav class="request-progress" aria-label="Этапы заполнения">${steps.map(([short], index) =>
+        `<button type="button" data-request-step="${index}"><span></span><small>${short}</small></button>`).join("")}</nav>
+      ${steps.map(([short, heading, intro, fields], index) => `<section class="request-step" data-step="${index}" hidden aria-labelledby="request-step-title-${index}">
+        <h3 id="request-step-title-${index}" tabindex="-1">${heading}</h3>
+        <p class="request-intro">${intro}</p>
+        <div class="request-fields">${fields}</div>
+      </section>`).join("")}
+      <div class="request-actions request-flow-actions">
+        <button class="button button-outline" type="button" data-request-back hidden><span aria-hidden="true">←</span> Назад</button>
+        ${example ? `<button class="text-button request-example" type="button" data-request-example>${example}</button>` : ""}
+        <button class="button button-dark" type="button" data-request-next>Далее <span aria-hidden="true">→</span></button>
+        <button class="button button-dark" type="submit" hidden>${label} <span aria-hidden="true">↗</span></button>
+      </div>`;
   }
 
   const modes = {
-    connect: () => commonForm("Новое подключение", "Укажите оборудование на обоих концах и отметьте то, что уже есть на объекте.", `
-      ${modelField("first", "Оборудование на первом конце")}
-      <label class="request-check"><input name="firstInstalled" type="checkbox"> Первое устройство уже есть</label>
-      ${modelField("second", "Оборудование на втором конце")}
-      <label class="request-check"><input name="secondInstalled" type="checkbox"> Второе устройство уже есть</label>
-      ${select("method", "Тип подключения", [["dac", "DAC 10 Гбит/с"], ["fiber", "Оптика"], ["poe", "Ethernet с питанием PoE"], ["power", "Блок питания"], ["license", "Лицензия на точки Wi-Fi"], ["other", "Другое или не знаю"]])}
-      ${field("distance", "Длина трассы, м", 'type="number" inputmode="decimal" min="0.1" max="1000000" step="0.1" placeholder="С учётом прокладки"')}
-      ${select("fiber", "Волокно", [["", "Уточнить"], ["mm", "Многомодовое · два волокна"], ["sm", "Одномодовое · два волокна"], ["single", "Одно волокно"]])}
-      ${field("points", "Новых точек для лицензии", 'type="number" min="1" max="999999" step="1" inputmode="numeric" placeholder="Сверх действующего лимита"')}
-      <label class="request-check request-full" id="request-has-cable"><input type="checkbox" name="cableInstalled"> Подходящий DAC уже есть</label>
-      ${textarea("details", "Условия подключения", "Свободные порты, ревизии, версии ПО, существующие модули или тип линии")}
-      <p class="request-field-hint request-full" id="request-field-hint"></p>`, "Проверить подключение", "Пример с DAC"),
-    replace: () => commonForm("Замена оборудования", "Сравните кандидата с установленной моделью. Если кандидат ещё не выбран, подготовьте запрос на подбор.", `
-      ${modelField("first", "Что заменяем")}
-      ${modelField("second", "Кандидат на замену", "Можно оставить пустым")}
-      ${textarea("details", "Что должно сохраниться", "Питание, монтаж, модули, кабели, совместимость с действующей сетью")}
-      <p class="request-field-hint request-full" id="request-field-hint"></p>`, "Сравнить параметры", "Пример замены"),
-    project: () => commonForm("Подбор для объекта", "Соберите исходные данные для инженера. Поля можно заполнить по мере готовности.", `
-      ${select("kind", "Задача", [["Wi-Fi", "Wi-Fi"], ["Локальная сеть", "Локальная сеть"], ["IP-телефония", "IP-телефония"], ["Оптика и PON", "Оптика и PON"], ["Другое", "Другое"]])}
-      ${field("site", "Объект", 'maxlength="160" placeholder="Склад, офис, кампус…"')}
-      <div class="request-fields request-full" id="request-project-fields"></div>
-      ${textarea("current", "Действующее оборудование", "Модели, контроллер и его версия, свободные порты")}
-      ${textarea("details", "Требования", "Какие зоны и системы подключить, сроки, ограничения и пожелания")}
-      <label class="request-field request-full" for="request-plans">Планы и схемы <span>PDF, PNG, JPEG, WebP или DWG · до 25 МБ всего</span>
-        <input id="request-plans" name="plans" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.dwg">
-      </label>
-      <p class="request-field-hint request-full" id="request-file-status" role="status" hidden></p>`, "Подготовить черновик"),
+    connect: () => commonForm("Новое подключение", [
+      ["Устройство 1", "С чего начинается подключение?", "Выберите модель. Если артикул неизвестен, можно ввести название или пропустить шаг.", `
+        ${modelField("first", "Оборудование на первом конце")}
+        <label class="request-check request-full"><input name="firstInstalled" type="checkbox"> Первое устройство уже есть</label>`],
+      ["Устройство 2", "Что подключаем?", "Укажите оборудование на другой стороне.", `
+        ${modelField("second", "Оборудование на втором конце")}
+        <label class="request-check request-full"><input name="secondInstalled" type="checkbox"> Второе устройство уже есть</label>`],
+      ["Соединение", "Как соединяем оборудование?", "Выберите тип подключения.", choices("method", "Тип подключения", [
+        ["dac", "DAC 10 Гбит/с", "Прямое соединение SFP+"], ["fiber", "Оптика", "Волоконная линия"], ["poe", "Ethernet / PoE", "Сеть и питание"],
+        ["power", "Блок питания", "Комплектация устройства"], ["license", "Лицензии", "Точки Wi-Fi"], ["other", "Пока не знаю", "Уточнить с инженером"],
+      ])],
+      ["Условия", "Уточним детали", "Заполните то, что известно о подключении.", `
+        ${field("distance", "Длина трассы, м", 'type="number" inputmode="decimal" min="0.1" max="1000000" step="0.1" placeholder="С учётом прокладки"')}
+        ${select("fiber", "Волокно", [["", "Уточнить"], ["mm", "Многомодовое · два волокна"], ["sm", "Одномодовое · два волокна"], ["single", "Одно волокно"]])}
+        ${field("points", "Новых точек для лицензии", 'type="number" min="1" max="999999" step="1" inputmode="numeric" placeholder="Сверх действующего лимита"')}
+        <label class="request-check request-full" id="request-has-cable"><input type="checkbox" name="cableInstalled"> Подходящий DAC уже есть</label>
+        ${textarea("details", "Условия подключения", "Свободные порты, ревизии, версии ПО, существующие модули или тип линии")}
+        <p class="request-field-hint request-full" id="request-field-hint"></p>`],
+    ], "Проверить подключение", "Пример с DAC"),
+    replace: () => commonForm("Замена оборудования", [
+      ["Текущая модель", "Что сейчас установлено?", "Введите артикул или название действующего устройства.", modelField("first", "Что заменяем")],
+      ["Новая модель", "На что хотите заменить?", "Если кандидата ещё нет, просто перейдите дальше.", modelField("second", "Кандидат на замену", "Можно оставить пустым")],
+      ["Условия", "Что важно сохранить?", "Укажите ограничения, которые нужно учесть при замене.", `
+        ${textarea("details", "Что должно сохраниться", "Питание, монтаж, модули, кабели, совместимость с действующей сетью")}
+        <p class="request-field-hint request-full" id="request-field-hint"></p>`],
+    ], "Сравнить параметры", "Пример замены"),
+    project: () => commonForm("Подбор для объекта", [
+      ["Задача", "Какую сеть планируете?", "Выберите направление проекта.", choices("kind", "Задача", [
+        ["Wi-Fi", "Wi-Fi", "Беспроводное покрытие"], ["Локальная сеть", "Локальная сеть", "Устройства и рабочие места"],
+        ["IP-телефония", "IP-телефония", "Голосовая связь"], ["Оптика и PON", "Оптика и PON", "Волоконные линии"], ["Другое", "Другое", "Описать свою задачу"],
+      ])],
+      ["Объект", "Расскажите об объекте", "Заполните известные исходные данные.", `
+        ${field("site", "Объект", 'maxlength="160" placeholder="Склад, офис, кампус…"')}
+        <div class="request-fields request-full" id="request-project-fields"></div>`],
+      ["Требования", "Что нужно учесть?", "Опишите существующее оборудование и пожелания.", `
+        ${textarea("current", "Действующее оборудование", "Модели, контроллер и его версия, свободные порты")}
+        ${textarea("details", "Требования", "Какие зоны и системы подключить, сроки, ограничения и пожелания")}`],
+      ["Планы", "Есть планы или схемы?", "Если есть, приложите файлы. Этот шаг можно пропустить.", `
+        <label class="request-field request-full" for="request-plans">Планы и схемы <span>PDF, PNG, JPEG, WebP или DWG · до 25 МБ всего</span>
+          <input id="request-plans" name="plans" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.dwg">
+        </label>
+        <p class="request-field-hint request-full" id="request-file-status" role="status" hidden></p>`],
+    ], "Подготовить черновик"),
   };
 
   const projectFields = {
@@ -151,7 +197,91 @@
     "Оптика и PON": [["area", "Длина трасс", "Самая длинная ветка"], ["clients", "Количество абонентов", "Действующих и новых"]],
   };
 
+  const modelExamples = ["MES2300-24P_AC", "WEP-30L"];
+
+  function renderSuggestions(input, all = false) {
+    const container = input.closest(".request-model").querySelector(".request-suggestions");
+    const value = input.value.trim();
+    const selected = inCatalog(value);
+    const key = modelKey(value);
+    let matches;
+    if (!value) {
+      if (activeMode === "replace" && input.name === "second") {
+        const first = inCatalog(form.elements.first.value);
+        matches = first ? [...productCatalog.values()]
+          .filter(product => product.sku !== first.sku && product.category === first.category)
+          .sort((a, b) => Number(requestProfiles.has(b.sku)) - Number(requestProfiles.has(a.sku)))
+          .slice(0, 3) : [];
+      } else {
+        matches = modelExamples.map(sku => productCatalog.get(sku)).filter(Boolean);
+      }
+    } else if (selected && !all) {
+      matches = [selected];
+    } else {
+      const lower = value.toLowerCase();
+      matches = [...productCatalog.values()].filter(product =>
+        (key && modelKey(product.sku).includes(key)) || product.title.toLowerCase().includes(lower))
+        .sort((a, b) => Number(modelKey(b.sku).startsWith(key)) - Number(modelKey(a.sku).startsWith(key))).slice(0, 4);
+    }
+    container.innerHTML = matches.length ? `
+      <p class="request-suggestion-title">${selected && !all ? "Выбранная модель" : !value && activeMode === "replace" && input.name === "second" ? "Из той же категории" : "В каталоге"}</p>
+      <div class="request-model-list">${matches.map(product => `<button type="button" class="request-model-option" data-request-model="${escapeHtml(product.sku)}" aria-pressed="${product.sku === selected?.sku}">
+        ${photographedProducts.has(product.sku) ? `<span class="request-model-image" data-photo="${escapeHtml(product.sku)}" aria-hidden="true"></span>` : ""}
+        <span class="request-model-info"><strong>${escapeHtml(product.sku)}</strong><small>${escapeHtml(product.title)}${product.power ? ` · ${escapeHtml(product.power)}` : ""}</small></span>
+        <span class="request-model-tick" aria-hidden="true">${product.sku === selected?.sku ? "✓" : "+"}</span>
+      </button>`).join("")}</div>` : value ? '<p class="request-suggestion-title">Можно продолжить с введённым названием.</p>' : "";
+  }
+
+  function updateChoiceButtons() {
+    for (const group of form.querySelectorAll("[data-request-choices]")) {
+      const selected = form.elements[group.dataset.requestChoices].value;
+      for (const button of group.querySelectorAll("[data-choice]")) button.setAttribute("aria-pressed", String(button.dataset.choice === selected));
+    }
+  }
+
+  function showStep(index, focus = false) {
+    const steps = [...form.querySelectorAll(".request-step")];
+    stepIndex = Math.max(0, Math.min(index, steps.length - 1));
+    const visited = Math.max(visitedSteps.get(activeMode) ?? 0, stepIndex);
+    visitedSteps.set(activeMode, visited);
+    const current = steps[stepIndex];
+    for (const step of steps) step.hidden = step !== current;
+    form.querySelector(".request-step-count").textContent = `${stepIndex + 1} из ${steps.length}`;
+    for (const [i, button] of [...form.querySelectorAll("[data-request-step]")].entries()) {
+      button.dataset.state = i === stepIndex ? "current" : i <= visited ? "done" : "upcoming";
+      if (i === stepIndex) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    }
+    form.querySelector("[data-request-back]").hidden = stepIndex === 0;
+    form.querySelector("[data-request-next]").hidden = stepIndex === steps.length - 1;
+    form.querySelector("button[type=submit]").hidden = stepIndex !== steps.length - 1;
+    for (const input of current.querySelectorAll(".request-model input")) renderSuggestions(input);
+    updateChoiceButtons();
+    if (focus) {
+      current.querySelector("h3").focus({ preventScroll: true });
+      form.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }
+
+  function isStepValid(index) {
+    const current = form.querySelector(`.request-step[data-step="${index}"]`);
+    const invalid = [...current.querySelectorAll("input, select, textarea")].find(input => !input.disabled && !input.validity.valid);
+    if (!invalid) return true;
+    showStep(index, true);
+    invalid.reportValidity();
+    return false;
+  }
+
+  function goToStep(index) {
+    if (index > stepIndex) {
+      for (let i=stepIndex;i<index;i++) if (!isStepValid(i)) return;
+    }
+    if (index !== stepIndex) clearResult();
+    showStep(index, true);
+  }
+
   function syncFields() {
+    updateChoiceButtons();
     if (activeMode === "project") {
       const kind = form.elements.kind.value;
       const block = form.querySelector("#request-project-fields");
@@ -173,19 +303,21 @@
     form.elements.fiber.closest("label").hidden = form.elements.fiber.disabled = method !== "fiber";
     form.elements.points.closest("label").hidden = form.elements.points.disabled = method !== "license";
     form.elements.cableInstalled.closest("label").hidden = method !== "dac";
+    form.elements.cableInstalled.disabled = method !== "dac";
   }
 
   function setMode(mode, sku = "") {
     if (!Object.hasOwn(modes, mode)) return;
     const changed = mode !== activeMode;
     if (changed) {
-      if (activeMode) lastDraftByKind.set(activeMode, Array.from(form.elements).filter(input => input.name && input.type !== "file").map(input =>
-        [input.name, input.type === "checkbox" ? input.checked : input.value]));
+      if (activeMode) {
+        lastStepByKind.set(activeMode, stepIndex);
+        lastDraftByKind.set(activeMode, Array.from(form.elements).filter(input => input.name && input.type !== "file").map(input =>
+          [input.name, input.type === "checkbox" ? input.checked : input.value]));
+      }
       activeMode = mode;
       form.innerHTML = modes[mode]();
-      if (mode !== "project") {
-        form.insertAdjacentHTML("beforeend", `<datalist id="request-products">${Array.from(productCatalog.keys(), article => `<option value="${escapeHtml(article)}"></option>`).join("")}</datalist>`);
-      }
+      form.noValidate = true;
       for (const [name, value] of lastDraftByKind.get(mode) ?? []) {
         if (!form.elements[name]) continue;
         if (typeof value === "boolean") form.elements[name].checked = value;
@@ -207,11 +339,13 @@
       }
     }
     clearResult();
+    showStep(sku ? 1 : changed ? (lastStepByKind.get(mode) ?? 0) : stepIndex);
   }
 
   function clearResult() {
     assessment = null;
     result.hidden = true;
+    form.hidden = false;
   }
 
   function readModels(values) {
@@ -325,11 +459,29 @@
     const { title, checks, requirements, installed, comparison, names, kit } = assessment;
     const parts = requirements?.length ? worksheetParts(requirements, installed) : [];
     const ready = parts.some(part => part.needed) && parts.every(part => !part.pending);
-    result.innerHTML = `<h3 id="request-result-title">${escapeHtml(title)}</h3>
-      <dl class="request-checks">${checks.map(({ label, text }) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(text)}</dd></div>`).join("")}</dl>
+    const changed = comparison?.filter(({old, new: candidate}) => old !== candidate) ?? [];
+    const importantChecks = names ? checks.filter(check => check.label !== "Перед заменой") : checks;
+    const visibleChecks = names && importantChecks.length ? importantChecks.slice(0, 1) : checks;
+    const otherChecks = checks.filter(check => !visibleChecks.includes(check));
+    const warningLabels = names ? importantChecks.slice(1).map(check => check.label) : [];
+    const showImages = names?.every(name => photographedProducts.has(name));
+    result.innerHTML = `<div class="request-result-top">
+        <span>Результат</span>
+        <button class="text-button" type="button" data-edit-request>Изменить ответы <span aria-hidden="true">↗</span></button>
+      </div>
+      <h3 id="request-result-title">${escapeHtml(title)}</h3>
+      ${names ? `<div class="replacement-objects">${names.map((name, index) => `<div>
+        <span>${index ? "Кандидат" : "Установлено"}</span>
+        ${showImages ? `<div class="replacement-image" data-photo="${escapeHtml(name)}" aria-hidden="true"></div>` : ""}
+        <strong>${escapeHtml(name)}</strong>
+      </div>`).join("")}</div>` : ""}
+      <dl class="request-checks">${visibleChecks.map(({ label, text }) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(text)}</dd></div>`).join("")}</dl>
+      ${warningLabels.length ? `<ul class="replacement-warnings">${warningLabels.map(label => `<li>${escapeHtml(label)}</li>`).join("")}</ul>` : ""}
       ${comparison?.length ? `<div class="replacement" role="table" aria-label="Сравнение моделей">
         <div class="replacement-head" role="row"><b role="columnheader">Параметр</b><b role="columnheader">${escapeHtml(names[0])}</b><b role="columnheader">${escapeHtml(names[1])}</b></div>
-        ${comparison.map(({ label, old, new: candidate }) => `<div role="row"><b role="rowheader">${escapeHtml(label)}</b><span role="cell">${escapeHtml(old)}</span><span role="cell" ${old !== candidate && old !== "Уточнить" && candidate !== "Уточнить" ? 'class="replacement-change"' : ""}>${escapeHtml(candidate)}</span></div>`).join("")}</div>` : ""}
+        ${(changed.length ? changed : comparison).map(({ label, old, new: candidate }) => `<div role="row"><b role="rowheader">${escapeHtml(label)}</b><span role="cell">${escapeHtml(old)}</span><span role="cell" ${old !== candidate && old !== "Уточнить" && candidate !== "Уточнить" ? 'class="replacement-change"' : ""}>${escapeHtml(candidate)}</span></div>`).join("")}</div>
+        ${changed.length && changed.length < comparison.length ? `<details class="request-result-details"><summary>Совпадающие параметры (${comparison.length-changed.length})</summary><dl class="request-checks">${comparison.filter(field => field.old === field.new).map(field => `<div><dt>${escapeHtml(field.label)}</dt><dd>${escapeHtml(field.old)}</dd></div>`).join("")}</dl></details>` : ""}` : ""}
+      ${otherChecks.length ? `<details class="request-result-details"><summary>Что проверить перед заменой</summary><dl class="request-checks">${otherChecks.map(({label,text}) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(text)}</dd></div>`).join("")}</dl></details>` : ""}
       ${parts.length ? `<ul class="request-parts">${parts.map(({ item, installedQuantity, onSheet, needed, pending }) => `<li><a href="${escapeHtml(item.url)}" data-article="${escapeHtml(item.sku)}">${escapeHtml(item.sku)} <span aria-hidden="true">↗</span></a>
         <span>${[installedQuantity ? `${installedQuantity} на объекте` : "", onSheet ? `${onSheet} в ведомости` : "", pending ? "уточнить строку" : needed ? `добавить ${needed} шт.` : ""].filter(Boolean).join(" · ")}</span></li>`).join("")}</ul>` : ""}
       <div class="request-actions">
@@ -338,8 +490,12 @@
         ${kit ? '<a class="text-button" href="#kit" data-show-kit>Посмотреть подключение в 3D ↘</a>' : ""}
         ${parts.some(part => part.pending) ? '<a class="text-button" href="#sheet-title">Уточнить в ведомости ↑</a>' : ""}
       </div>`;
+    form.hidden = true;
     result.hidden = false;
-    if (focus) result.focus();
+    if (focus) {
+      result.focus({ preventScroll: true });
+      result.scrollIntoView({ block: "start", behavior: "instant" });
+    }
   }
 
   function projectDraft(values) {
@@ -348,6 +504,7 @@
     const answers = prompts.filter(([key]) => values.get(key)?.trim()).map(([key, label]) => `${label}: ${values.get(key).trim()}`);
     const attachments = [...form.elements.plans.files];
     if (!(answers.length || attachments.length)) {
+      showStep(1, true);
       form.elements.site.setCustomValidity("Укажите объект, требования или добавьте план.");
       form.elements.site.reportValidity();
       return;
@@ -430,6 +587,7 @@
     form.elements.site?.setCustomValidity("");
     form.elements.first?.setCustomValidity("");
     event.target.setCustomValidity?.("");
+    if (event.target.closest(".request-model")) renderSuggestions(event.target, true);
     clearResult();
   });
   form.addEventListener("change", event => {
@@ -441,7 +599,27 @@
     clearResult();
   });
   form.addEventListener("click", event => {
-    if (!event.target.closest("[data-request-example]")) return;
+    const action = event.target.closest("button");
+    if (!action) return;
+    if (action.hasAttribute("data-request-next")) { goToStep(stepIndex + 1); return; }
+    if (action.hasAttribute("data-request-back")) { goToStep(stepIndex - 1); return; }
+    if (action.hasAttribute("data-request-step")) { goToStep(Number(action.dataset.requestStep)); return; }
+    if (action.hasAttribute("data-choice")) {
+      const name = action.closest("[data-request-choices]").dataset.requestChoices;
+      form.elements[name].value = action.dataset.choice;
+      form.elements[name].dispatchEvent(new Event("change", { bubbles: true }));
+      return;
+    }
+    if (action.hasAttribute("data-request-model")) {
+      const input = form.elements[action.closest("[data-model-field]").dataset.modelField];
+      input.value = action.dataset.requestModel;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      renderSuggestions(input);
+      input.closest(".request-model").querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
+      return;
+    }
+    if (!action.hasAttribute("data-request-example")) return;
     const connect = activeMode === "connect";
     form.elements.first.value = "MES2300-24P_AC";
     form.elements.first.setCustomValidity("");
@@ -454,13 +632,18 @@
       form.elements.distance.value = "1.5";
     }
     syncFields();
+    showStep(form.querySelectorAll(".request-step").length - 1);
     form.requestSubmit();
   });
   form.addEventListener("submit", event => {
     event.preventDefault();
+    const count = form.querySelectorAll(".request-step").length;
+    if (stepIndex < count - 1) { goToStep(stepIndex + 1); return; }
+    for (let i=0;i<count;i++) if (!isStepValid(i)) return;
     const values = new FormData(form);
     if (activeMode === "project") { projectDraft(values); return; }
     if (!values.get("first").trim() && !values.get("second").trim() && !values.get("details").trim()) {
+      showStep(0, true);
       form.elements.first.setCustomValidity("Укажите модель оборудования или опишите задачу.");
       form.elements.first.reportValidity();
       return;
@@ -471,7 +654,10 @@
   result.addEventListener("click", event => {
     const action = event.target.closest("button, a");
     if (!assessment || !action) return;
-    if (action.matches("[data-quote-assessment]")) showQuote(false, { context: assessment.context });
+    if (action.matches("[data-edit-request]")) {
+      clearResult();
+      showStep(0, true);
+    } else if (action.matches("[data-quote-assessment]")) showQuote(false, { context: assessment.context });
     else if (action.matches("[data-add-request-parts]")) {
       const parts = worksheetParts(assessment.requirements, assessment.installed);
       if (parts.some(part => part.pending) || !parts.some(part => part.needed)) return;
