@@ -33,8 +33,15 @@
     const facts = articleFacts(product.sku);
     const profile = requestProfiles.get(product.sku);
     document.querySelector("#article-title").textContent = product.sku;
+    const stage = article.querySelector(".article-stage");
+    stage.hidden = !photographedProducts.has(product.sku);
+    stage.dataset.photo = product.sku;
+    stage.querySelector(".article-photo").setAttribute("aria-label", product.sku);
+    stage.dataset.live = "poster";
+    stage.querySelector("canvas").hidden = true;
+    article.querySelector(".article-views").hidden = true;
     document.querySelector("#article-content").innerHTML = `
-      <p class="drawer-description">${escapeHtml(product.title)}${product.title === product.category ? "" : ` · ${escapeHtml(product.category)}`}</p>
+      <p class="drawer-description">${escapeHtml(product.title)}</p>
       ${facts.size ? `<dl class="article-facts">${Array.from(facts, ([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>` : ""}
       <div class="article-sources">
         ${href(product.url, "Карточка поставщика")}
@@ -47,6 +54,7 @@
     articleAdd.elements.quantity.value = 1;
     article.scrollTop = 0;
     article.showModal();
+    article.dispatchEvent(new CustomEvent("articleopen", { detail: product.sku }));
   }
 
   function documentRows() {

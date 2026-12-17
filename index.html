@@ -8,26 +8,26 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Элтекс Коммуникации — концепт сайта">
   <meta property="og:description" content="Каталог сетевого оборудования, проверка спецификаций и сборка комплектов.">
-  <meta property="og:image" content="https://sallyvally.github.io/eltex-concept/assets/connection-wide.webp">
+  <meta property="og:image" content="https://sallyvally.github.io/eltex-concept/assets/ribbon.webp">
   <title>Сетевое оборудование · Элтекс Коммуникации</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="worksheet.css">
-  <link rel="stylesheet" href="cover.css?v=6">
-  <link rel="stylesheet" href="product.css">
+  <link rel="stylesheet" href="cover.css?v=7">
+  <link rel="stylesheet" href="product.css?v=2">
   <link rel="stylesheet" href="kit.css">
   <link rel="stylesheet" href="request.css">
   <script defer src="source-catalog.js"></script>
-  <script defer src="catalog.js"></script>
+  <script defer src="catalog.js?v=2"></script>
   <script defer src="parser.js"></script>
   <script defer src="vendor/excel.js"></script>
   <script defer src="vendor/export-xlsx.js"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="app.js?v=3"></script>
   <script defer src="revision.js"></script>
   <script defer src="kit.js?v=2"></script>
-  <script defer src="request-data.js"></script>
-  <script defer src="request.js?v=2"></script>
+  <script defer src="request-data.js?v=2"></script>
+  <script defer src="request.js?v=3"></script>
   <script defer src="ribbon.js?v=5"></script>
-  <script defer src="product.bundle.js?v=3"></script>
+  <script defer src="product.bundle.js?v=4"></script>
 </head>
 <body id="top">
   <a class="skip" href="#specification">К проверке спецификации</a>
@@ -77,9 +77,8 @@
           <p>Сетевое оборудование<br>для бизнеса и операторов связи</p>
         </header>
         <div class="ribbon-actions">
-          <a class="button ribbon-check" href="#connection-demo">Проверить подключение <span aria-hidden="true">↓</span></a>
+          <a class="button ribbon-check" href="#catalog">Открыть каталог <span aria-hidden="true">↓</span></a>
           <div class="ribbon-links">
-            <a href="#catalog">Открыть каталог</a>
             <a href="#specification">Загрузить спецификацию</a>
           </div>
         </div>
@@ -88,35 +87,6 @@
         <span aria-hidden="true" class="cover-motion-play">▶</span><span aria-hidden="true" class="cover-motion-pause">Ⅱ</span>
         <span class="cover-motion-label">Включить анимацию</span>
       </button>
-    </section>
-
-    <section class="cover" id="connection-demo" aria-labelledby="connection-demo-title" tabindex="-1">
-      <div class="frame cover-layout">
-        <header class="cover-heading">
-          <p class="cover-model">SFP+ DAC · 10 Гбит/с</p>
-          <h2 id="connection-demo-title">Кабель для <span>MES2300-24P</span></h2>
-          <p>Выберите длину кабеля и проверьте, что ещё нужно для подключения.</p>
-        </header>
-        <div class="cover-art">
-          <picture>
-            <source media="(max-width: 960px)" srcset="assets/connection-compact.webp">
-            <img class="cover-still" src="assets/connection-wide.webp" alt="Кабель DAC соединяет порты XG1 двух MES2300-24P" width="1240" height="780" loading="lazy">
-          </picture>
-          <canvas id="connection-canvas" aria-hidden="true" hidden></canvas>
-          <button class="cover-motion" type="button" aria-controls="connection-canvas" hidden>
-            <span aria-hidden="true" class="cover-motion-play">▶</span><span aria-hidden="true" class="cover-motion-pause">Ⅱ</span>
-            <span class="cover-motion-label">Включить анимацию</span>
-          </button>
-        </div>
-        <div class="cover-actions">
-          <fieldset class="cover-length">
-            <legend>Длина кабеля</legend>
-            <label><input type="radio" name="cover-length" value="RSM10PDAC1" checked><span>1 м</span></label>
-            <label><input type="radio" name="cover-length" value="RSM10PDAC2"><span>2 м</span></label>
-          </fieldset>
-          <a class="button cover-check" href="#kit-order">Собрать комплект <span aria-hidden="true">↘</span></a>
-        </div>
-      </div>
     </section>
 
     <section class="frame catalog" id="catalog" aria-labelledby="catalog-title" tabindex="-1">
@@ -205,6 +175,34 @@
           <a class="text-button" href="#request-workbench" data-current-article>Карточка выбранного исполнения <span aria-hidden="true">↗</span></a>
         </div>
       </div>
+    <section class="cover" id="connection-demo" aria-labelledby="connection-demo-title" tabindex="-1">
+      <div class="frame cover-layout">
+        <header class="cover-heading">
+          <p class="cover-model">SFP+ DAC · 10 Гбит/с</p>
+          <h2 id="connection-demo-title">Кабель для <span>MES2300-24P</span></h2>
+          <p>Выберите длину кабеля и проверьте, что ещё нужно для подключения.</p>
+        </header>
+        <div class="cover-art">
+          <picture>
+            <source media="(max-width: 960px)" srcset="assets/connection-compact.webp">
+            <img class="cover-still" src="assets/connection-wide.webp" alt="Кабель DAC соединяет порты XG1 двух MES2300-24P" width="1240" height="780" loading="lazy">
+          </picture>
+          <canvas id="connection-canvas" aria-hidden="true" hidden></canvas>
+          <button class="cover-motion" type="button" aria-controls="connection-canvas" hidden>
+            <span aria-hidden="true" class="cover-motion-play">▶</span><span aria-hidden="true" class="cover-motion-pause">Ⅱ</span>
+            <span class="cover-motion-label">Включить анимацию</span>
+          </button>
+        </div>
+        <div class="cover-actions">
+          <fieldset class="cover-length">
+            <legend>Длина кабеля</legend>
+            <label><input type="radio" name="cover-length" value="RSM10PDAC1" checked><span>1 м</span></label>
+            <label><input type="radio" name="cover-length" value="RSM10PDAC2"><span>2 м</span></label>
+          </fieldset>
+          <a class="button cover-check" href="#kit-order">Собрать комплект <span aria-hidden="true">↘</span></a>
+        </div>
+      </div>
+    </section>
     </article>
 
     <section class="frame specification" id="specification" aria-labelledby="specification-title" tabindex="-1">
@@ -509,6 +507,15 @@
       <h2 id="article-title"></h2>
       <button class="close" type="button" data-close aria-label="Закрыть карточку">×</button>
     </header>
+    <div class="article-stage" hidden>
+      <div class="article-photo" role="img"></div>
+      <canvas id="article-canvas" hidden aria-hidden="true"></canvas>
+    </div>
+    <div class="article-views" role="group" aria-label="Ракурс оборудования" hidden>
+      <button type="button" data-article-shot="0" aria-pressed="true">Общий вид</button>
+      <button type="button" data-article-shot="1" aria-pressed="false">Разъём</button>
+      <button type="button" data-article-motion aria-label="Приостановить анимацию">Ⅱ</button>
+    </div>
     <div id="article-content"></div>
     <form class="article-add" id="article-add">
       <label for="article-quantity">Количество для ведомости</label>

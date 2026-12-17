@@ -7,6 +7,7 @@ import {
 import { makeMES2300 } from "./mes2300.js";
 import { mountKitScene } from "./kit-scene.js";
 import { mountConnectionCover } from "./connection-cover.js";
+import { mountArticleStudio } from "./article-studio.js";
 
 const cameraStage = document.querySelector(".product-camera");
 const canvas = document.querySelector("#product-canvas");
@@ -56,6 +57,7 @@ function studioReflection(renderer) {
 
 mountKitScene(studioReflection, reducedMotion, fullMotion);
 mountConnectionCover(studioReflection, reducedMotion, fullMotion);
+mountArticleStudio(studioReflection, postProcess, reducedMotion, fullMotion);
 
 const lightTravel = { value: 0 };
 
@@ -152,11 +154,14 @@ function postProcess(target, camera) {
             color /= weights;
           }
         }
-        gl_FragColor = vec4(color,1.);
+        float vignette = smoothstep(.18,.78,length((uvFilm-.5)*vec2(.96,1.10)));
+        vec3 graded = mix(color, vec3(dot(color,vec3(.2126,.7152,.0722))), .12);
+        graded *= mix(vec3(1.035,1.01,.965),vec3(.87,.94,1.12),1.-smoothstep(.015,.38,dot(color,vec3(.2126,.7152,.0722))));
+        gl_FragColor = vec4(max(vec3(0.),graded*(1.-vignette*.28)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         float grain = fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
-        gl_FragColor.rgb += grain*.018;
+        gl_FragColor.rgb = max(vec3(0.),gl_FragColor.rgb + grain*.013);
       }
     `,
   });

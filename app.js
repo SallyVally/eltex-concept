@@ -473,7 +473,7 @@ function addFromCatalog(sku, quantity, label) {
 function getCatalogMatches() {
   const query = catalogSearch.value.trim();
   if (!query && !catalogCategory) {
-    const featured = ["MES2300-24P_AC", "MES2300-24P_DC", "WEP-30L", "RSM10PDAC1"];
+    const featured = ["MES2300-24P_AC", "WEP-30L", "RSM10PDAC1", "RSM10W24L20"];
     return [...featured.map(sku => productCatalog.get(sku)).filter(Boolean),
       ...Array.from(productCatalog.values()).filter(product => !featured.includes(product.sku))];
   }
@@ -489,8 +489,10 @@ function getCatalogMatches() {
 
 function catalogProductLink(product) {
   const sku = escapeHtml(product.sku);
-  if (productInfo.has(product.sku)) return `<a href="#mes2300" data-mes2300-sku="${sku}">${sku} ↘</a>`;
-  return `<a href="${escapeHtml(product.url)}" data-article="${sku}">${sku} ↗</a>`;
+  const image = photographedProducts.has(product.sku) ? `<span class="catalog-photo" data-photo="${sku}" aria-hidden="true"></span>` : "";
+  const text = `<span class="catalog-name"><strong>${sku}</strong><span aria-hidden="true">↗</span>${liveProducts.has(product.sku) ? '<small class="catalog-3d">3D</small>' : ""}<span class="catalog-description">${escapeHtml(product.title)}${product.power ? ` · ${escapeHtml(product.power)}` : ""}</span></span>`;
+  if (productInfo.has(product.sku)) return `<a class="catalog-product-link" href="#mes2300" data-mes2300-sku="${sku}">${image}${text}</a>`;
+  return `<a class="catalog-product-link" href="${escapeHtml(product.url)}" data-article="${sku}">${image}${text}</a>`;
 }
 
 function catalogWorksheetItems() {
@@ -538,9 +540,10 @@ function renderCatalog() {
     button.setAttribute("aria-pressed", String(button.dataset.category === catalogCategory));
   }
   cancelMatch.hidden = !editedRow;
+  catalogRows.dataset.featured = String(browsing);
   catalogRows.innerHTML = matches.length ? matches.slice(0, limit).map(product => `
-    <article class="catalog-row">
-      <div>${catalogProductLink(product)}<p>${escapeHtml(product.title)}${product.power ? ` · ${escapeHtml(product.power)}` : ""}</p></div>
+    <article class="catalog-row${photographedProducts.has(product.sku) ? " has-photo" : ""}">
+      ${catalogProductLink(product)}
       <div class="catalog-add">
         <button type="button" class="button button-outline" data-add="${escapeHtml(product.sku)}" aria-label="${editedRow ? "Выбрать" : "Добавить"} ${escapeHtml(product.sku)}">${editedRow ? "Выбрать" : "В ведомость +"}</button>
         ${editedRow ? "" : `<small data-on-sheet="${escapeHtml(product.sku)}" hidden></small>`}

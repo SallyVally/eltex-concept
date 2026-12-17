@@ -145,3 +145,38 @@
 @media (prefers-reduced-motion: reduce) {
   .product-heading h2 { transition: none; }
 }
+
+.article-drawer { width: min(100%, 790px); }
+.article-drawer:has(.article-stage:not([hidden])) .drawer-head {
+  position: relative; margin: calc(-1 * clamp(17px, 4vw, 33px)) calc(-1 * clamp(17px, 4vw, 33px)) 0;
+  padding: clamp(17px, 4vw, 33px);
+  color: #f5f2eb; background: #10131b;
+}
+.article-drawer:has(.article-stage:not([hidden])) .drawer-head .close { color: #f5f2eb; background: #10131b; border-color: #ffffff52; }
+.article-stage {
+  position: relative;
+  isolation: isolate;
+  margin: 0 calc(-1 * clamp(17px, 4vw, 33px));
+  height: clamp(255px, 49svh, 445px);
+  overflow: hidden;
+  background: #0d1016;
+}
+.article-photo, #article-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.article-photo { background: #10131b var(--product-photo) center / contain no-repeat; }
+.article-stage[data-live="ready"] .article-photo { visibility: hidden; }
+.article-views { display: flex; align-items: center; gap: 16px; margin-inline: calc(-1 * clamp(17px, 4vw, 33px)); padding: 0 clamp(17px, 4vw, 33px); background: #0d1016; color: #f5f2eb; }
+.article-views button {
+  min-height: 46px; padding: 0 4px; background: transparent; color: #c8cbd3;
+  border: 0; border-bottom: 2px solid transparent; font-size: 14px;
+}
+.article-views button[aria-pressed="true"] { color: #fff; border-color: #9eb4ff; }
+.article-views button[data-article-motion] { margin-left: auto; min-width: 44px; }
+.article-views button:focus-visible { outline-color: #aab8f9; }
+.article-drawer .drawer-description { font-size: 15px; }
+.article-drawer .article-facts > div { grid-template-columns: minmax(0, .48fr) minmax(0, 1fr); }
+.article-drawer .article-facts dt { overflow-wrap: anywhere; }
+@media (max-width: 660px) {
+  .article-stage { height: clamp(230px, 43svh, 335px); }
+  .article-views { gap: 9px; padding-inline: 17px; }
+  .article-drawer .article-facts > div { grid-template-columns: minmax(0, .76fr) minmax(0, 1fr); font-size: 13px; }
+}

@@ -3,6 +3,11 @@
 const catalogUrl = "https://eltexcm.ru/fast-catalog.html";
 const projectUrl = "https://eltexcm.ru/cases/osnashhenie-kommutacionnym-oborudovaniem-logisticheskogo-centra-etm-v-ekb.html";
 const salesEmail = "mail@eltexcm.ru";
+const photographedProducts = new Set([
+  "MES2300-24P_AC", "MES2300-24P_DC", "MES2300-48P", "WEP-30L", "WEP-3ax",
+  "RSM10PDAC1", "RSM10W24L20", "ESR-21", "TAU-8.IP",
+]);
+const liveProducts = new Set(["MES2300-24P_AC", "MES2300-24P_DC", "WEP-30L", "RSM10PDAC1", "RSM10W24L20"]);
 
 const descriptions = new Map([
   ["MES2300-24P_AC", "Коммутатор доступа, 24 × 1G PoE+"],
@@ -14,6 +19,7 @@ const descriptions = new Map([
   ["ESR-21", "Сервисный маршрутизатор"],
   ["RSM10PDAC1", "Кабель SFP+ DAC, 1 м"],
   ["RSM10PDAC2", "Кабель SFP+ DAC, 2 м"],
+  ["RSM10W24L20", "Одноволоконный оптический модуль SFP+"],
   ["PM950-220/56", "Блок питания для MES2300-48P"],
   ["WLC", "Лицензия на точку доступа Soft-WLC"],
   ["Airtune", "Лицензия Airtune на точку доступа"],

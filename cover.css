@@ -322,8 +322,31 @@ html { scroll-padding-top: 81px; }
 }
 .catalog-count { margin: 0; padding: 0; border: 0; font-size: 14px; }
 .catalog-row { min-height: 76px; }
-.catalog-row p { font-size: 14px; }
-.catalog-row a { display: inline-block; padding-block: 5px; }
+.catalog-row .catalog-product-link { display: flex; align-items: center; gap: 14px; min-width: 0; padding-block: 5px; font-family: var(--font); }
+.catalog-name { display: block; min-width: 0; }
+.catalog-name strong { font-weight: 690; letter-spacing: -.025em; }
+.catalog-name > span[aria-hidden] { margin-left: .4em; color: var(--blue); }
+.catalog-description { display: block; margin-top: 5px; color: var(--muted); font-weight: 460; line-height: 1.35; font-size: 13px; }
+.catalog-3d { display: inline-block; margin-left: 9px; color: var(--blue); font-size: 11px; font-weight: 650; }
+.catalog-photo { display: block; flex-shrink: 0; width: clamp(80px, 12vw, 155px); aspect-ratio: 1.6; background: #10131b var(--product-photo) center / cover no-repeat; }
+#catalog-rows[data-featured="true"] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; }
+#catalog-rows[data-featured="true"] .catalog-row.has-photo { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding-block: 12px; }
+#catalog-rows[data-featured="true"] .has-photo .catalog-product-link { display: block; padding: 0; }
+#catalog-rows[data-featured="true"] .has-photo .catalog-photo { width: 100%; }
+#catalog-rows[data-featured="true"] .has-photo .catalog-name { margin-top: 13px; }
+#catalog-rows[data-featured="true"] .has-photo .catalog-name strong { font-size: clamp(15px,1.3vw,20px); }
+#catalog-rows[data-featured="true"] .catalog-row:not(.has-photo) { grid-column: 1 / -1; }
+#catalog-rows[data-featured="true"] .catalog-add { margin-top: auto; justify-items: start; }
+[data-photo="MES2300-24P_AC"] { --product-photo: url("assets/photo-mes2300-24p_ac.webp"); }
+[data-photo="MES2300-24P_DC"] { --product-photo: url("assets/photo-mes2300-24p_dc.webp"); }
+[data-photo="MES2300-48P"] { --product-photo: url("assets/photo-mes2300-48p.webp"); }
+[data-photo="WEP-30L"] { --product-photo: url("assets/photo-wep-30l.webp"); }
+[data-photo="WEP-3ax"] { --product-photo: url("assets/photo-wep-3ax.webp"); }
+[data-photo="RSM10PDAC1"] { --product-photo: url("assets/photo-rsm10pdac1.webp"); }
+[data-photo="RSM10W24L20"] { --product-photo: url("assets/photo-rsm10w24l20.webp"); }
+[data-photo="ESR-21"] { --product-photo: url("assets/photo-esr-21.webp"); }
+[data-photo="TAU-8.IP"] { --product-photo: url("assets/photo-tau-8.ip.webp"); }
+.catalog-product-link:hover .catalog-photo { filter: brightness(1.09); }
 .catalog-add { display: grid; justify-items: end; gap: 3px; }
 .catalog-add small { color: #3b4e89; font-size: 13px; white-space: nowrap; }
 .catalog-add .button { min-height: 44px; }
@@ -447,7 +470,11 @@ html { scroll-padding-top: 81px; }
   .catalog-controls { grid-template-columns: 1fr; gap: 12px; }
   .catalog-search { grid-row: 1; }
   .catalog-filters { column-gap: 13px; font-size: 14px; }
-  .catalog-row p { font-size: 13px; }
+  #catalog-rows[data-featured="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+  .catalog-photo { width: clamp(68px, 22vw, 120px); }
+  .catalog-row .catalog-product-link { gap: 9px; }
+  #catalog-rows:not([data-featured="true"]) .catalog-row.has-photo .catalog-product-link { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; }
+  .catalog-description { font-size: 12px; }
   .projects-list { grid-template-columns: 1fr; }
   .contact-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
   .specification-heading { flex-wrap: wrap; gap: 6px 20px; }
@@ -456,6 +483,11 @@ html { scroll-padding-top: 81px; }
   .intake-form { grid-template-columns: 1fr; }
   .intake-paste { border-right: 0; }
   .intake-file { border-top: 1px solid var(--line); border-bottom: 0; }
+}
+@media (max-width: 420px) {
+  #catalog-rows:not([data-featured="true"]) .catalog-row.has-photo { grid-template-columns: minmax(0,1fr); }
+  #catalog-rows:not([data-featured="true"]) .catalog-add { justify-items: start; }
+  #catalog-rows:not([data-featured="true"]) .catalog-row.has-photo .catalog-add { margin-left: calc(clamp(68px, 22vw, 120px) + 9px); }
 }
 
 @media (max-width: 355px) {
