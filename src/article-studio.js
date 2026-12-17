@@ -3,8 +3,9 @@ import {
   Mesh, NeutralToneMapping, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene,
   ShaderMaterial, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from "three";
-import { articleModels } from "./article-models.js";
+import { articleModels, batchArticleMeshes } from "./article-models.js";
 import { cameraMove, studioLight } from "./cinematography.js";
+import { mobileGraphics, pixelRatio, frameInterval, samples } from "./render-performance.js";
 
 export function mountArticleStudio(environment, postProcess, reducedMotion, forceMotion) {
   const dialog = document.querySelector("#article-dialog");
@@ -28,7 +29,7 @@ export function mountArticleStudio(environment, postProcess, reducedMotion, forc
     target = new WebGLRenderTarget(1,1,{
       type: renderer.extensions.has("EXT_color_buffer_float") ? HalfFloatType : undefined,
       minFilter: LinearFilter, magFilter: LinearFilter, depthTexture: new DepthTexture(),
-      samples: Math.min(4, renderer.capabilities.maxSamples),
+      samples: samples(renderer),
     });
     film = postProcess(target, camera);
     scene = new Scene();
@@ -89,14 +90,18 @@ export function mountArticleStudio(environment, postProcess, reducedMotion, forc
     if (!active || !dialog.open || !visible || document.hidden) { previous = 0; return; }
     const { clientWidth: width, clientHeight: height } = stage;
     if (!width || !height) return;
+    if (!dirty && previous && now-previous < frameInterval()) { schedule(); return; }
     if (playing) elapsed += previous ? Math.min((now-previous)/1000,.065) : 0;
     previous = now;
     if (dirty) {
-      const ratio = Math.min(devicePixelRatio || 1,1.7,Math.sqrt(1000000/(width*height)));
+      const ratio = pixelRatio(width,height,1.7,1000000);
       renderer.setPixelRatio(ratio);
       renderer.setSize(width,height,false);
       target.setSize(canvas.width,canvas.height);
       film.uniforms.uSize.value.set(canvas.width,canvas.height);
+      film.uniforms.uMobile.value = Number(mobileGraphics.matches);
+      const nextSamples = samples(renderer);
+      if (target.samples !== nextSamples) { target.dispose(); target.samples = nextSamples; }
       camera.aspect = width/height;
       dirty = false;
     }
@@ -151,6 +156,7 @@ export function mountArticleStudio(environment, postProcess, reducedMotion, forc
       if (!renderer) prepare();
       active=entry;
       model=entry.create();
+      if (mobileGraphics.matches) batchArticleMeshes(model);
       model.scale.setScalar(entry.scale);
       scene.add(model);
       selected=0; elapsed=0; previous=0; dirty=true; pose=null; transition=null;
@@ -188,6 +194,7 @@ export function mountArticleStudio(environment, postProcess, reducedMotion, forc
     previous=0; schedule();
   });
   new ResizeObserver(()=>{dirty=true;schedule();}).observe(stage);
+  mobileGraphics.addEventListener("change",()=>{dirty=true;schedule();});
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;previous=0;schedule();}).observe(stage);
   reducedMotion.addEventListener("change",()=>{playing=forceMotion||!reducedMotion.matches;transition=null;updateMotion();schedule();});
   document.addEventListener("visibilitychange",()=>{previous=0;schedule();});

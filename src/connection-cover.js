@@ -5,6 +5,7 @@ import {
 } from "three";
 import { plug } from "./kit-scene.js";
 import { firstUplink, makeMES2300 } from "./mes2300.js";
+import { mobileGraphics, pixelRatio, frameInterval, samples, pageSceneActive, watchModal, observeScene } from "./render-performance.js";
 
 const ramp = new Vector3();
 const aim = new Vector3();
@@ -96,7 +97,7 @@ function createStudio(canvas, environment) {
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
   const target = new WebGLRenderTarget(1, 1, { minFilter: LinearFilter, magFilter: LinearFilter });
-  target.samples = Math.min(4, renderer.capabilities.maxSamples);
+  target.samples = samples(renderer);
   const scene = new Scene();
   scene.background = new Color("#101520");
   scene.environment = environment(renderer);
@@ -201,25 +202,27 @@ export function mountConnectionCover(environment, reducedMotion, forceMotion) {
   }
 
   function schedule() {
-    if (studio && visible && !suspended && !document.hidden && !requested) requested = requestAnimationFrame(draw);
+    if (studio && visible && !suspended && pageSceneActive() && !requested) requested = requestAnimationFrame(draw);
   }
 
   function draw(now) {
     requested = 0;
-    if (!visible || suspended || document.hidden) { previous = 0; return; }
+    if (!visible || suspended || !pageSceneActive()) { previous = 0; return; }
     const { renderer, scene, camera, target, film, softbox, time } = studio;
     const motion = playing();
     const delta = previous ? now - previous : 0;
-    if (motion && !dirty && delta > 0 && delta < 28) { schedule(); return; }
+    if (motion && !dirty && delta > 0 && delta < Math.max(28,frameInterval())) { schedule(); return; }
     if (motion) elapsed += Math.min(delta, 92) / 1000;
     previous = now;
     const { clientWidth: width, clientHeight: height } = art;
     if (!width || !height) return;
     if (dirty) {
-      const ratio = Math.min(devicePixelRatio || 1, 1.45, Math.sqrt(1000000 / (width * height)));
+      const ratio = pixelRatio(width,height,1.45,1000000);
       renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);
       target.setSize(canvas.width, canvas.height);
+      const nextSamples = samples(renderer);
+      if (target.samples !== nextSamples) { target.dispose(); target.samples = nextSamples; }
       camera.aspect = width / height;
       dirty = false;
     }
@@ -251,11 +254,12 @@ export function mountConnectionCover(environment, reducedMotion, forceMotion) {
   function select() {
     const { first, second, cable } = kit.elements;
     studio?.select(first.value, second.value, cable.value);
+    previous = 0;
     schedule();
   }
 
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  observeScene(art,nextVisible => {
+    visible = nextVisible;
     previous = 0;
     if (visible && !studio && !art.dataset.live) {
       try { studio = createStudio(canvas, environment); } catch {}
@@ -263,8 +267,10 @@ export function mountConnectionCover(environment, reducedMotion, forceMotion) {
       else art.dataset.live = "still";
     }
     schedule();
-  }).observe(art);
+  });
   new ResizeObserver(() => { dirty = true; schedule(); }).observe(art);
+  mobileGraphics.addEventListener("change", () => { dirty = true; schedule(); });
+  watchModal(() => { previous = 0; schedule(); });
   document.addEventListener("visibilitychange", () => { previous = 0; schedule(); });
   reducedMotion.addEventListener("change", () => { updateButton(); previous = 0; schedule(); });
   kit.addEventListener("change", select);

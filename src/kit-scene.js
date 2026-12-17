@@ -5,6 +5,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { firstUplink, makeMES2300 } from "./mes2300.js";
+import { mobileGraphics, pixelRatio, frameInterval, pageSceneActive, watchModal, observeScene } from "./render-performance.js";
 
 const views = {
   wide: { target: new Vector3(.017, .013, .055), width: .69, height: .65, azimuth: .27, elevation: .88 },
@@ -124,23 +125,24 @@ export function mountKitScene(createEnvironment, reducedMotion, forceMotion) {
   const { first, second, cable } = form.elements;
   const target = new Vector3();
   const projected = new Vector3();
-  let studio, visible, requested, dirty = true;
+  let studio, visible, requested, dirty = true, suspended = false;
   let shot = "wide", framing = 0, previous = 0, elapsed = 0;
 
   function schedule() {
-    if (studio && visible && !document.hidden && !requested) requested = requestAnimationFrame(draw);
+    if (studio && visible && !suspended && pageSceneActive() && !requested) requested = requestAnimationFrame(draw);
   }
 
   function draw(now) {
     requested = 0;
-    if (!visible || document.hidden) { previous = 0; return; }
+    if (!visible || suspended || !pageSceneActive()) { previous = 0; return; }
     const { renderer, scene, camera, key } = studio;
-    const delta = previous ? Math.min((now - previous) / 1000, .06) : 1 / 60;
+    if (!dirty && previous && now-previous < frameInterval()) { schedule(); return; }
+    const delta = previous ? Math.min((now - previous) / 1000, .10) : 1 / 60;
     previous = now;
     const width = stage.clientWidth, height = stage.clientHeight;
     if (!width || !height) return;
     if (dirty) {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+      renderer.setPixelRatio(pixelRatio(width, height, 1.7, 1400000));
       renderer.setSize(width, height, false);
       dirty = false;
     }
@@ -183,11 +185,12 @@ export function mountKitScene(createEnvironment, reducedMotion, forceMotion) {
 
   function select() {
     studio?.select(first.value, second.value, cable.value);
+    previous = 0;
     schedule();
   }
 
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  observeScene(stage, nextVisible => {
+    visible = nextVisible;
     previous = 0;
     if (visible && !studio && !stage.dataset.live) {
       try {
@@ -199,8 +202,10 @@ export function mountKitScene(createEnvironment, reducedMotion, forceMotion) {
       }
     }
     schedule();
-  }).observe(stage);
+  });
   new ResizeObserver(() => { dirty = true; schedule(); }).observe(stage);
+  mobileGraphics.addEventListener("change", () => { dirty = true; schedule(); });
+  watchModal(() => { previous = 0; schedule(); });
   document.addEventListener("visibilitychange", () => { previous = 0; schedule(); });
   reducedMotion.addEventListener("change", schedule);
   form.addEventListener("change", select);
@@ -209,14 +214,16 @@ export function mountKitScene(createEnvironment, reducedMotion, forceMotion) {
     if (!button) return;
     shot = button.dataset.kitShot;
     for (const option of controls.children) option.setAttribute("aria-pressed", String(option === button));
+    previous = 0;
     schedule();
   });
   canvas.addEventListener("webglcontextlost", event => {
     event.preventDefault();
+    suspended = true;
     canvas.hidden = true;
     controls.hidden = true;
     labels.hidden = true;
     stage.dataset.live = "diagram";
   });
-  canvas.addEventListener("webglcontextrestored", () => { dirty = true; schedule(); });
+  canvas.addEventListener("webglcontextrestored", () => { suspended = false; dirty = true; schedule(); });
 }

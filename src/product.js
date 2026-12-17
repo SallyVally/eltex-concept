@@ -9,6 +9,7 @@ import { mountKitScene } from "./kit-scene.js";
 import { mountConnectionCover } from "./connection-cover.js";
 import { mountArticleStudio } from "./article-studio.js";
 import { cameraMove, studioLight } from "./cinematography.js";
+import { mobileGraphics, pixelRatio, frameInterval, samples, pageSceneActive, watchModal, observeScene } from "./render-performance.js";
 
 const cameraStage = document.querySelector(".product-camera");
 const canvas = document.querySelector("#product-canvas");
@@ -47,7 +48,7 @@ function studioReflection(renderer) {
   lightCard(studio, .10, .45, [.68, .24, .24], "#dbe6ff", 4.2);
   lightCard(studio, .45, .16, [-.68, -.04, .35], "#fff7e6", 2.4);
   const pmrem = new PMREMGenerator(renderer);
-  const reflection = pmrem.fromScene(studio, .007, .01, 3);
+  const reflection = pmrem.fromScene(studio, .007, .01, 3, { size: mobileGraphics.matches ? 128 : 256 });
   pmrem.dispose();
   for (const card of studio.children) {
     card.geometry.dispose();
@@ -119,6 +120,7 @@ function postProcess(target, camera) {
       uFocus: { value: 1 },
       uAperture: { value: 0 },
       uTime: { value: 0 },
+      uMobile: { value: Number(mobileGraphics.matches) },
     },
     vertexShader: `
       varying vec2 uvFilm;
@@ -131,7 +133,7 @@ function postProcess(target, camera) {
       #include <packing>
       uniform sampler2D tColor,tDepth;
       uniform vec2 uSize;
-      uniform float uNear,uFar,uFocus,uAperture,uTime;
+      uniform float uNear,uFar,uFocus,uAperture,uTime,uMobile;
       varying vec2 uvFilm;
 
       float distanceAt(vec2 point) {
@@ -140,16 +142,18 @@ function postProcess(target, camera) {
 
       void main() {
         vec3 color = texture2D(tColor,uvFilm).rgb;
-        float depth = distanceAt(uvFilm);
         if (uAperture > .001) {
+          float depth = distanceAt(uvFilm);
           float blur = min(11.,abs(1./depth-1./uFocus)*6.8*uAperture)*min(1.15,uSize.y/650.);
           if (blur > .7) {
             float weights = 1.65;
             color *= weights;
+            int sampleCount = uMobile > .5 ? 7 : 20;
             for (int i=0; i<20; i++) {
+              if (i >= sampleCount) break;
               float sampleIndex = float(i)+.5;
               float angle = sampleIndex*2.399963;
-              float radius = sqrt(sampleIndex/20.);
+              float radius = sqrt(sampleIndex/float(sampleCount));
               vec2 point = uvFilm + vec2(cos(angle),sin(angle))*radius*blur/uSize;
               float sampleDepth = distanceAt(point);
               float weight = exp(-radius*radius*1.25) * smoothstep(depth-.017,depth-.001,sampleDepth);
@@ -160,7 +164,9 @@ function postProcess(target, camera) {
           }
         }
         vec3 bloom = vec3(0.);
+        int bloomCount = uMobile > .5 ? 2 : 8;
         for (int i=0; i<8; i++) {
+          if (i >= bloomCount) break;
           float angle = float(i)*2.399963;
           vec2 offset = vec2(cos(angle),sin(angle))*(2.+float(i)*.45)/uSize;
           bloom += max(texture2D(tColor,uvFilm+offset).rgb-vec3(1.15),0.);
@@ -233,7 +239,7 @@ function createStudio() {
     minFilter: LinearFilter,
     magFilter: LinearFilter,
     depthTexture: new DepthTexture(),
-    samples: Math.min(4, renderer.capabilities.maxSamples),
+    samples: samples(renderer),
   });
   const film = postProcess(target, camera);
   const screen = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -251,7 +257,7 @@ function changesWithTime() {
 }
 
 function schedule() {
-  if (!studioState.frame && studioState.scene && studioState.visible && !studioState.suspended && !document.hidden) {
+  if (!studioState.frame && studioState.scene && studioState.visible && !studioState.suspended && pageSceneActive()) {
     studioState.frame = requestAnimationFrame(render);
   }
 }
@@ -284,17 +290,18 @@ function chooseShot(index) {
 
 function render(now) {
   studioState.frame = 0;
-  if (!studioState.visible || studioState.suspended || document.hidden || !studioState.scene) return;
+  if (!studioState.visible || studioState.suspended || !pageSceneActive() || !studioState.scene) { studioState.previous = 0; return; }
   const { renderer, scene, camera, target, film, screen, product, key } = studioState.scene;
   const comparison = studioState.selected === 4;
   const stacked = cameraStage.clientWidth <= 660;
+  if (!studioState.dirty && studioState.previous && now-studioState.previous < frameInterval()) { schedule(); return; }
   const delta = studioState.previous ? (now - studioState.previous) / 1000 : 0;
   studioState.previous = now;
   if (changesWithTime()) studioState.elapsed += Math.min(delta, .12);
   if (studioState.dirty) {
     const { clientWidth: width, clientHeight: height } = cameraStage;
     if (!width || !height) return;
-    const ratio = Math.min(devicePixelRatio || 1, 1.65, Math.sqrt(1400000 / (width * height)));
+    const ratio = pixelRatio(width, height);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     const panelWidth = comparison && !stacked ? Math.floor(width / 2) : width;
@@ -302,6 +309,9 @@ function render(now) {
     const renderWidth = Math.max(1, Math.floor(panelWidth * ratio));
     const renderHeight = Math.max(1, Math.floor(panelHeight * ratio));
     film.uniforms.uSize.value.set(renderWidth, renderHeight);
+    film.uniforms.uMobile.value = Number(mobileGraphics.matches);
+    const nextSamples = samples(renderer);
+    if (target.samples !== nextSamples) { target.dispose(); target.samples = nextSamples; }
     target.setSize(renderWidth, renderHeight);
     camera.aspect = panelWidth / panelHeight;
     studioState.dirty = false;
@@ -363,11 +373,11 @@ function render(now) {
     shotSelector.hidden = false;
   }
   if (cameraStage.dataset.shot !== String(studioState.selected)) cameraStage.dataset.shot = studioState.selected;
-  if (changesWithTime() || studioState.transition) schedule();
+  if ((changesWithTime() && !comparison) || studioState.transition) schedule();
 }
 
-new IntersectionObserver(([entry]) => {
-  studioState.visible = entry.isIntersecting;
+observeScene(cameraStage, visible => {
+  studioState.visible = visible;
   studioState.previous = 0;
   if (studioState.visible && !studioState.scene && !cameraStage.dataset.live) {
     try { studioState.scene = createStudio(); }
@@ -377,9 +387,11 @@ new IntersectionObserver(([entry]) => {
     }
   }
   schedule();
-}, { rootMargin: "160px 0px" }).observe(cameraStage);
+});
 
 new ResizeObserver(() => { studioState.dirty = true; schedule(); }).observe(cameraStage);
+mobileGraphics.addEventListener("change", () => { studioState.dirty = true; schedule(); });
+watchModal(() => { studioState.previous = 0; schedule(); });
 document.addEventListener("visibilitychange", () => { studioState.previous = 0; schedule(); });
 reducedMotion.addEventListener("change", () => {
   studioState.previous = 0;

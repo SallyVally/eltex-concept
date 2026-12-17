@@ -12,6 +12,8 @@
   let choice = previewMotion === "on" || previewMotion === "off" ? previewMotion : null;
   try { choice ??= localStorage.getItem(preferenceKey); } catch {}
   const compact = matchMedia("(max-width: 760px)");
+  const mobileGraphics = matchMedia("(max-width: 760px), (pointer: coarse) and (max-width: 1100px)");
+  let modalOpen = false;
 
   const vertexSource = `#version 300 es
     void main() {
@@ -24,7 +26,7 @@
     precision highp float;
     out vec4 pixel;
     uniform vec2 uResolution, uBend;
-    uniform float uTime, uCompact, uScroll;
+    uniform float uTime, uCompact, uScroll, uMobile;
     const vec3 paper = vec3(245., 242., 235.) / 255.;
     const float miss = 20.;
     const float bevel = .067;
@@ -67,6 +69,7 @@
     float trace(vec3 origin, vec3 ray, float start, float stop, float side) {
       float t = start;
       for (int step = 0; step < 72; step++) {
+        if (uMobile > .5 && step >= 56) break;
         float distance = side*ribbon(origin + ray*t);
         if (distance < .0012) return t;
         t += distance*.63;
@@ -243,6 +246,7 @@
       bend: gl.getUniformLocation(program, "uBend"),
       compact: gl.getUniformLocation(program, "uCompact"),
       scroll: gl.getUniformLocation(program, "uScroll"),
+      mobile: gl.getUniformLocation(program, "uMobile"),
     };
   }
 
@@ -277,7 +281,8 @@
     scrollFrame = 0;
     const coverRect = cover.getBoundingClientRect();
     const headerHeight = masthead.getBoundingClientRect().height;
-    const enabled = isPlaying() && state && stage.dataset.live === "ready";
+    const enabled = isPlaying() && !modalOpen && state && stage.dataset.live === "ready";
+    if (!enabled && !previousLight && scrollAmount === 0) return;
     if (enabled && coverRect.bottom > innerHeight*.50 && coverRect.top >= headerHeight-60) handoffActive = true;
     const travel = enabled && handoffActive ? clamp((headerHeight-coverRect.top)/coverRect.height) : 0;
     const nextAmount = ease(travel);
@@ -330,14 +335,14 @@
   }
 
   function schedule() {
-    if (!frame && state && visible && !document.hidden) frame = requestAnimationFrame(draw);
+    if (!frame && state && visible && !modalOpen && !document.hidden) frame = requestAnimationFrame(draw);
   }
 
   function draw(now) {
     frame = 0;
-    if (!state || !visible || document.hidden) return;
+    if (!state || !visible || modalOpen || document.hidden) { previous = 0; return; }
     const delta = previous ? now - previous : 0;
-    if (!needsResize && previous && delta < 28) {
+    if (!needsResize && previous && delta < (mobileGraphics.matches ? 31 : 28)) {
       schedule();
       return;
     }
@@ -347,13 +352,14 @@
     if (needsResize) {
       const { width, height } = stage.getBoundingClientRect();
       if (!width || !height) return;
-      const limit = compact.matches ? 500000 : 1000000;
-      const scale = Math.min(devicePixelRatio || 1, 1.55, Math.sqrt(limit / (width * height)));
+      const limit = mobileGraphics.matches ? 235000 : 1000000;
+      const scale = Math.min(devicePixelRatio || 1, mobileGraphics.matches ? 1.10 : 1.55, Math.sqrt(limit / (width * height)));
       canvas.width = Math.max(1, Math.round(width * scale));
       canvas.height = Math.max(1, Math.round(height * scale));
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(state.resolution, canvas.width, canvas.height);
       gl.uniform1f(state.compact, Number(compact.matches));
+      gl.uniform1f(state.mobile, Number(mobileGraphics.matches));
       needsResize = false;
     }
 
@@ -423,6 +429,14 @@
     resetFrame();
   });
   compact.addEventListener("change", resetFrame);
+  mobileGraphics.addEventListener("change", resetFrame);
+  const modalObserver = new MutationObserver(() => {
+    modalOpen = Boolean(document.querySelector("dialog[open]"));
+    previous = 0;
+    schedule();
+    queueScroll();
+  });
+  for (const dialog of document.querySelectorAll("dialog")) modalObserver.observe(dialog, { attributes: true, attributeFilter: ["open"] });
 
   motionButton?.addEventListener("click", () => {
     choice = isPlaying() ? "off" : "on";

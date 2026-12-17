@@ -4,6 +4,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mobileGraphics } from "./render-performance.js";
 
 const width = .430;
 const height = .044;
@@ -48,8 +49,9 @@ function hexagon(x, y, rx, ry) {
 }
 
 function circularHole(x, y, radius) {
-  return polygon(new Path(), Array.from({ length: 18 }, (_, index) => {
-    const angle = index * Math.PI / 9;
+  const segments = mobileGraphics.matches ? 10 : 18;
+  return polygon(new Path(), Array.from({ length: segments }, (_, index) => {
+    const angle = index * Math.PI * 2 / segments;
     return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)];
   }));
 }
@@ -73,10 +75,10 @@ function jackPath(path, x, y, inverted) {
 
 function makeSilkscreen(dc) {
   const canvas = document.createElement("canvas");
-  canvas.width = 4096;
-  canvas.height = 400;
+  canvas.width = mobileGraphics.matches ? 2048 : 4096;
+  canvas.height = mobileGraphics.matches ? 200 : 400;
   const ctx = canvas.getContext("2d");
-  ctx.setTransform(4096 / 1650, 0, 0, 400 / 157, -75 * 4096 / 1650, -389 * 400 / 157);
+  ctx.setTransform(canvas.width / 1650, 0, 0, canvas.height / 157, -75 * canvas.width / 1650, -389 * canvas.height / 157);
   ctx.fillStyle = "#25292d";
   ctx.textBaseline = "middle";
   function print(text, x, y, size, align = "left", weight = 500) {
@@ -168,7 +170,7 @@ export function makeMES2300(finishMetal) {
     destination.get(material).push(surface);
   }
   function block(material, x, y, z, w, h, d, radius = 0) {
-    stage(radius ? new RoundedBoxGeometry(w, h, d, 2, radius) : new BoxGeometry(w, h, d), material, x, y, z);
+    stage(radius ? new RoundedBoxGeometry(w, h, d, mobileGraphics.matches ? 1 : 2, radius) : new BoxGeometry(w, h, d), material, x, y, z);
   }
   function faceShape(material, path, holes, thickness, z) {
     stage(metalSheet(path, holes, thickness), material, 0, 0, z - thickness);

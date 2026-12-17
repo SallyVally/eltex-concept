@@ -4,6 +4,8 @@ import {
   SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mobileGraphics } from "./render-performance.js";
 
 const v = (x, y, z) => new Vector3(x, y, z);
 function surface(color, roughness, metalness = 0) {
@@ -38,8 +40,36 @@ function mesh(group, geometry, material, x = 0, y = 0, z = 0) {
 }
 
 function box(group, material, x, y, z, w, h, d, radius = 0) {
-  const geometry = radius ? new RoundedBoxGeometry(w, h, d, 3, radius) : new BoxGeometry(w, h, d);
+  const geometry = radius ? new RoundedBoxGeometry(w, h, d, mobileGraphics.matches ? 2 : 3, radius) : new BoxGeometry(w, h, d);
   return mesh(group, geometry, material, x, y, z);
+}
+
+export function batchArticleMeshes(group) {
+  const batches = new Map();
+  group.updateMatrixWorld(true);
+  group.traverse(object => {
+    if (!object.isMesh || object.material.map || object.material.transparent) return;
+    const material = object.material;
+    const geometry = object.geometry.index ? object.geometry.toNonIndexed() : object.geometry.clone();
+    geometry.applyMatrix4(object.matrixWorld);
+    geometry.deleteAttribute("uv");
+    const batch = batches.get(material) ?? { material, objects: [], geometries: [] };
+    batch.objects.push(object);
+    batch.geometries.push(geometry);
+    batches.set(material,batch);
+  });
+  for (const { material, objects, geometries } of batches.values()) {
+    if (objects.length < 2) { geometries[0].dispose(); continue; }
+    const combined = mergeGeometries(geometries);
+    if (combined) {
+      for (const object of objects) {
+        object.removeFromParent();
+        object.geometry.dispose();
+      }
+      group.add(new Mesh(combined,material));
+    }
+    for (const geometry of geometries) geometry.dispose();
+  }
 }
 
 function label(group, width, length, x, y, z, sku, fiber) {
@@ -153,9 +183,10 @@ function accessPoint() {
     return y0+(y1-y0)*(r-r0)/(r1-r0);
   }
   const profile = [...outline].reverse().map(([r,y]) => new Vector2(r,y));
-  mesh(group, new LatheGeometry(profile, 128), shell);
-  mesh(group, new CylinderGeometry(.1108, .1108, .0023, 128), seams, 0, .0015, 0);
-  mesh(group, new CylinderGeometry(.106, .106, .0045, 96), inside, 0, -.0009, 0);
+  const radialSegments = mobileGraphics.matches ? 80 : 128;
+  mesh(group, new LatheGeometry(profile, radialSegments), shell);
+  mesh(group, new CylinderGeometry(.1108, .1108, .0023, radialSegments), seams, 0, .0015, 0);
+  mesh(group, new CylinderGeometry(.106, .106, .0045, mobileGraphics.matches ? 64 : 96), inside, 0, -.0009, 0);
   const face = new Shape();
   face.absarc(0, 0, .110, 0, Math.PI*2, false);
   for (let row = 0; row < 3; row++) {
@@ -215,7 +246,7 @@ function dacCable() {
   const start = first.clone().addScaledVector(a,-.031);
   const end = last.clone().addScaledVector(b,.031);
   const curve = new CatmullRomCurve3([start,first.clone().addScaledVector(a,-.014),...points,last.clone().addScaledVector(b,.014),end]);
-  mesh(group, new TubeGeometry(curve,280,.00315,12,false), jacket);
+  mesh(group, new TubeGeometry(curve,mobileGraphics.matches ? 180 : 280,.00315,mobileGraphics.matches ? 10 : 12,false), jacket);
   for (const [pos, tangent] of [[start,a.clone().negate()],[end,b]]) {
     const connector = transceiver("RSM10PDAC1",false);
     connector.rotation.y = Math.atan2(tangent.x,tangent.z);

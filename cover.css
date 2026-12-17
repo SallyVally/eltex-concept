@@ -464,6 +464,8 @@ html { scroll-padding-top: 81px; }
 
 @media (max-width: 760px) {
   html { scroll-padding-top: 68px; }
+  .masthead { backdrop-filter: none; background: var(--paper); }
+  .drawer::backdrop { backdrop-filter: none; background: #152938c2; }
   .masthead-grid { min-height: 61px; grid-template-columns: auto 1fr; gap: 8px; }
   .masthead-actions { gap: 14px; }
   .masthead .button-outline { min-height: 44px; gap: 8px; padding-inline: 9px; white-space: nowrap; }
