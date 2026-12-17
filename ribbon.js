@@ -1,6 +1,10 @@
 (() => {
   const canvas = document.querySelector("#ribbon-canvas");
   const stage = canvas.parentElement;
+  const cover = stage.closest(".ribbon-cover");
+  const masthead = document.querySelector(".masthead");
+  const catalog = document.querySelector("#catalog");
+  const catalogRows = document.querySelector("#catalog-rows");
   const motionButton = document.querySelector(".ribbon-motion");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const previewMotion = new URLSearchParams(location.search).get("motion");
@@ -20,7 +24,7 @@
     precision highp float;
     out vec4 pixel;
     uniform vec2 uResolution, uBend;
-    uniform float uTime, uCompact;
+    uniform float uTime, uCompact, uScroll;
     const vec3 paper = vec3(245., 242., 235.) / 255.;
     const float miss = 20.;
     const float bevel = .067;
@@ -89,19 +93,21 @@
     }
 
     vec3 lamps(vec3 reflected, vec3 position) {
-      const float drift = -.327;
+      float drift = -.327 + .36*uScroll;
       float key = gauss((reflected.y + .57 - drift - reflected.x*.46)*3.6)
                     * gauss((reflected.x+.19)*.93);
       float slit = gauss((reflected.y - .38 + reflected.x*.69 + drift*.63)*17.0);
       float fill = gauss((reflected.y - .19 + reflected.x*.31)*2.9);
       float band = gauss((position.x - drift*2.15 + .35)*1.13);
       vec3 studio = vec3(.24,.26,.31) + key*vec3(.91,.90,.86) + fill*vec3(.31,.33,.41);
-      return studio + slit*vec3(.69,.78,.99) + band*vec3(.03,.065,.18);
+      float sweep = gauss((position.x - mix(-2.8, 2.8, uScroll))*2.4) * sin(uScroll*3.14159265);
+      return studio + slit*vec3(.69,.78,.99) + band*vec3(.03,.065,.18)
+           + sweep*vec3(.20,.34,.62);
     }
 
     vec3 transmittedLight(vec3 exit, vec3 ray) {
       vec2 background = exit.xy + ray.xy * ((-2.7-exit.z)/min(ray.z,-.24));
-      const float drift = -.466;
+      float drift = -.466 + .24*uScroll;
       float darkFlag = gauss((background.y + background.x*.36 - drift + .36)*1.45);
       float whiteStrip = gauss((background.y - background.x*.28 + drift*.66 - .29)*4.7);
       float blueStrip = gauss((background.y - background.x*.27 + drift*.59 + .64)*6.0);
@@ -170,10 +176,10 @@
       vec2 uv = gl_FragCoord.xy / uResolution;
       vec2 screen = (gl_FragCoord.xy - uResolution*.5) / uResolution.y;
       float aspect = uResolution.x / uResolution.y;
-      float x = aspect*mix(.265,.145,uCompact);
-      vec3 origin = vec3(-x, mix(.02,-.04,uCompact), 4.65);
+      float x = aspect*mix(.265,.145,uCompact) + uScroll*mix(.30,.12,uCompact);
+      vec3 origin = vec3(-x, mix(.02,-.04,uCompact)+.08*uScroll, mix(4.65,4.27,uScroll));
       vec3 ray = normalize(vec3(screen*mix(2.27,2.09,uCompact), -3.48));
-      mat2 pose = rotation(mix(-.83,-.65,uCompact));
+      mat2 pose = rotation(mix(-.83,-.65,uCompact) - .30*uScroll);
       origin.xy = pose*origin.xy;
       ray.xy = pose*ray.xy;
       vec2 interval = bounds(origin,ray);
@@ -236,6 +242,7 @@
       time: gl.getUniformLocation(program, "uTime"),
       bend: gl.getUniformLocation(program, "uBend"),
       compact: gl.getUniformLocation(program, "uCompact"),
+      scroll: gl.getUniformLocation(program, "uScroll"),
     };
   }
 
@@ -245,6 +252,69 @@
   let frame = 0;
   let previous = 0;
   let elapsed = 0;
+  let scrollFrame = 0;
+  let scrollAmount = 0;
+  let handoffActive = false;
+  let litPhotos = [];
+  let previousLight = false;
+
+  const clamp = value => Math.max(0, Math.min(1, value));
+  const ease = value => value * value * (3 - 2 * value);
+
+  function clearCatalogLight() {
+    if (!previousLight) return;
+    catalog.style.removeProperty("--handoff-glow");
+    catalog.style.removeProperty("--handoff-x");
+    for (const photo of litPhotos) {
+      photo.style.removeProperty("--handoff-strength");
+      photo.style.removeProperty("--handoff-position");
+    }
+    litPhotos = [];
+    previousLight = false;
+  }
+
+  function updateScroll() {
+    scrollFrame = 0;
+    const coverRect = cover.getBoundingClientRect();
+    const headerHeight = masthead.getBoundingClientRect().height;
+    const enabled = isPlaying() && state && stage.dataset.live === "ready";
+    if (enabled && coverRect.bottom > innerHeight*.50 && coverRect.top >= headerHeight-60) handoffActive = true;
+    const travel = enabled && handoffActive ? clamp((headerHeight-coverRect.top)/coverRect.height) : 0;
+    const nextAmount = ease(travel);
+    const shift = Math.min(coverRect.height * travel * (compact.matches ? .07 : .25), compact.matches ? 50 : 210);
+    cover.style.setProperty("--ribbon-travel", `${shift}px`);
+    cover.style.setProperty("--ribbon-fade", `${ease(clamp((travel-.35)/.50))*75}px`);
+    if (nextAmount !== scrollAmount) { scrollAmount = nextAmount; schedule(); }
+
+    if (!enabled || !handoffActive || !catalogRows || catalogRows.dataset.featured !== "true") {
+      clearCatalogLight();
+      return;
+    }
+    const rowsRect = catalogRows.getBoundingClientRect();
+    const progress = clamp((innerHeight - rowsRect.top) / (innerHeight*.86));
+    if (!progress || progress >= 1 || coverRect.bottom < -innerHeight*1.5) {
+      clearCatalogLight();
+      return;
+    }
+    const strength = Math.sin(progress * Math.PI);
+    const sweep = 1.13 - ease(progress)*1.26;
+    catalog.style.setProperty("--handoff-glow", String(strength*.48));
+    catalog.style.setProperty("--handoff-x", `${clamp(sweep)*100}%`);
+    litPhotos = [...catalogRows.querySelectorAll(".catalog-photo")];
+    for (const photo of litPhotos) {
+      const rect = photo.getBoundingClientRect();
+      const center = rowsRect.left + sweep*rowsRect.width;
+      const position = (center-rect.left)/rect.width;
+      const near = 1-clamp(Math.abs(position-.5)*.8);
+      photo.style.setProperty("--handoff-position", `${position*100}%`);
+      photo.style.setProperty("--handoff-strength", String(strength*near*.95));
+    }
+    previousLight = true;
+  }
+
+  function queueScroll() {
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll);
+  }
 
   function isPlaying() {
     return choice === "on" || (choice !== "off" && !motion.matches);
@@ -296,11 +366,13 @@
     const phase = time * .85;
     gl.uniform1f(state.time, time);
     gl.uniform2f(state.bend, strength * Math.cos(phase), -strength * Math.sin(phase));
+    gl.uniform1f(state.scroll, scrollAmount);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (canvas.hidden) {
       canvas.hidden = false;
       if (motionButton) motionButton.hidden = false;
       stage.dataset.live = "ready";
+      queueScroll();
     }
     if (animate) schedule();
   }
@@ -316,6 +388,7 @@
     needsResize = true;
     previous = 0;
     schedule();
+    queueScroll();
   }
 
   canvas.addEventListener("webglcontextlost", event => {
@@ -324,6 +397,7 @@
     canvas.hidden = true;
     if (motionButton) motionButton.hidden = true;
     stage.dataset.live = "still";
+    queueScroll();
   });
   canvas.addEventListener("webglcontextrestored", () => {
     resetFrame();
@@ -341,6 +415,9 @@
     previous = 0;
     schedule();
   });
+  window.addEventListener("scroll", queueScroll, { passive: true });
+  window.addEventListener("resize", queueScroll, { passive: true });
+  catalogRows && new MutationObserver(queueScroll).observe(catalogRows, { childList: true });
   motion.addEventListener("change", () => {
     updateMotionButton();
     resetFrame();
@@ -353,6 +430,7 @@
     updateMotionButton();
     previous = 0;
     schedule();
+    queueScroll();
   });
   updateMotionButton();
 })();
