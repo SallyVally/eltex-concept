@@ -19,8 +19,10 @@ function surface(color, roughness, metalness = 0) {
         vec3 p = floor(samplePoint);
         float grit = fract(sin(dot(mod(p, 289.), vec3(15.27,62.19,51.21))) * 43758.5453) - .5;
         float resolved = 1. - smoothstep(.25,1.3,length(fwidth(samplePoint)));
-        roughnessFactor = clamp(roughnessFactor + grit*.14*resolved,.13,.98);
-        diffuseColor.rgb *= 1. + grit*.034*resolved;
+        float streak = sin(vSurface.z*19300. + sin(vSurface.x*1800.)*.6);
+        float streakWeight = 1. - smoothstep(.3,1.9,abs(fwidth(vSurface.z*19300.)));
+        roughnessFactor = clamp(roughnessFactor + grit*.17*resolved + streak*.025*streakWeight,.13,.98);
+        diffuseColor.rgb *= 1. + grit*.054*resolved;
       `);
   };
   return material;
@@ -73,8 +75,8 @@ function label(group, width, length, x, y, z, sku, fiber) {
 
 function transceiver(sku, fiber) {
   const group = new Group();
-  const casing = metal("#c2bfb7", .34);
-  const plated = metal("#c2a876", .31);
+  const casing = metal("#c2bfb7", .32);
+  const plated = metal("#c2a876", .34);
   const gold = metal("#d2a442", .25);
   const dark = plastic("#202123", .48);
   const board = plastic("#284f40", .74);
@@ -96,11 +98,19 @@ function transceiver(sku, fiber) {
     box(group, dark, screw.position.x, .00632, screw.position.z, .0014, .0001, .00019);
     box(group, dark, screw.position.x, .00632, screw.position.z, .00019, .0001, .0014);
   }
+  for (const x of [-.00702,.00702]) {
+    for (let i=0;i<4;i++) box(group, dark, x, -.0015+i*.0012, -.014-i*.0005, .00016, .00019, .0045, .00006);
+    box(group, dark, x, .0025, .005, .00015, .00018, .025);
+  }
   box(group, casing, 0, -.0026, .031, .014, .0028, .012, .0005);
   for (const x of [-.0061, .0061]) box(group, plated, x, .0013, .030, .0011, .0068, .013, .0004);
   box(group, board, 0, .0001, .0305, .011, .001, .013, .0003);
   for (let i = 0; i < 10; i++) {
     box(group, gold, (i - 4.5) * .00103, .00072, .033, .00079, .00013, .0045, .00007);
+  }
+  for (let i=0;i<5;i++) {
+    const padX=(i-2)*.00165;
+    box(group, gold, padX, .00066, .0262, .00025, .00007, .00030, .00007);
   }
   for (const x of [-.0047, .0047]) {
     box(group, plated, x, .0058, -.026, .001, .0008, .008, .0003);
@@ -224,8 +234,8 @@ function dacCable() {
     box(group,binding,0,.013,z,.004,.021,.015,.0018);
     box(group,binding,0,.025,z,.008,.003,.006,.0007);
   }
-  const connectorFocus = start.clone().addScaledVector(a,-.045);
-  group.userData.detailTarget = connectorFocus.toArray();
+  group.userData.detailTarget = start.clone().addScaledVector(a,-.043).toArray();
+  group.userData.contactTarget = start.clone().addScaledVector(a,-.061).toArray();
   return group;
 }
 
@@ -233,22 +243,25 @@ export const articleModels = {
   "WEP-30L": {
     create: accessPoint, scale: 1.0,
     views: [
-      { position: [.22,.30,.43], target: [0,.025,0], width: .34, aperture: 0 },
-      { position: [.11,-.28,.29], target: [0,-.005,.022], width: .28, aperture: .19 },
+      { title: "Общий вид", position: [.22,.30,.43], target: [0,.025,0], width: .34, aperture: 0 },
+      { title: "Нижняя сторона", position: [.11,-.28,.29], target: [0,-.005,.022], width: .28, aperture: .19 },
+      { title: "Разъём", position: [.047,-.128,.14], target: [0,-.007,.06], width: .095, aperture: .50 },
     ],
   },
   RSM10PDAC1: {
     create: dacCable, scale: 1.0,
     views: [
-      { position: [.06,.43,.27], target: [0,.012,-.018], width: .34, aperture: 0 },
-      { position: [.26,.20,.16], target: [0,.015,0], width: .12, aperture: .22, connector: true },
+      { title: "Общий вид", position: [.06,.43,.27], target: [0,.012,-.018], width: .34, aperture: 0 },
+      { title: "Разъём", position: [.16,.15,.13], target: [0,.015,0], width: .092, aperture: .46, connector: true },
+      { title: "Контакты", position: [.09,.13,.09], target: [0,.015,0], width: .063, aperture: .32, connector: "contactTarget" },
     ],
   },
   RSM10W24L20: {
     create: () => transceiver("RSM10W24L20",true), scale: 3.4,
     views: [
-      { position: [.35,.26,-.32], target: [0,0,0], width: .30, aperture: 0 },
-      { position: [.16,.14,.27], target: [0,.006,.097], width: .115, aperture: .29 },
+      { title: "Общий вид", position: [.35,.26,-.32], target: [0,0,0], width: .30, aperture: 0 },
+      { title: "Контакты", position: [.16,.14,.27], target: [0,.006,.097], width: .115, aperture: .41 },
+      { title: "Заглушка LC", position: [.12,.10,-.27], target: [0,0,-.094], width: .113, aperture: .39 },
     ],
   },
 };

@@ -164,7 +164,7 @@
 .article-photo, #article-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .article-photo { background: #10131b var(--product-photo) center / contain no-repeat; }
 .article-stage[data-live="ready"] .article-photo { visibility: hidden; }
-.article-views { display: flex; align-items: center; gap: 16px; margin-inline: calc(-1 * clamp(17px, 4vw, 33px)); padding: 0 clamp(17px, 4vw, 33px); background: #0d1016; color: #f5f2eb; }
+.article-views { display: flex; align-items: center; gap: 0 16px; margin-inline: calc(-1 * clamp(17px, 4vw, 33px)); padding: 0 clamp(17px, 4vw, 33px); background: #0d1016; color: #f5f2eb; }
 .article-views button {
   min-height: 46px; padding: 0 4px; background: transparent; color: #c8cbd3;
   border: 0; border-bottom: 2px solid transparent; font-size: 14px;
@@ -177,6 +177,8 @@
 .article-drawer .article-facts dt { overflow-wrap: anywhere; }
 @media (max-width: 660px) {
   .article-stage { height: clamp(230px, 43svh, 335px); }
-  .article-views { gap: 9px; padding-inline: 17px; }
+  .article-views { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) 44px; gap: 0 3px; padding-inline: 8px; }
+  .article-views button { font-size: 12px; padding-inline: 2px; line-height: 1.18; }
+  .article-views button[data-article-motion] { margin-left: 0; }
   .article-drawer .article-facts > div { grid-template-columns: minmax(0, .76fr) minmax(0, 1fr); font-size: 13px; }
 }

@@ -4,6 +4,7 @@ import {
   ShaderMaterial, SRGBColorSpace, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from "three";
 import { articleModels } from "./article-models.js";
+import { cameraMove, studioLight } from "./cinematography.js";
 
 export function mountArticleStudio(environment, postProcess, reducedMotion, forceMotion) {
   const dialog = document.querySelector("#article-dialog");
@@ -101,34 +102,32 @@ export function mountArticleStudio(environment, postProcess, reducedMotion, forc
     }
     const view = active.views[selected];
     const current = {
-      position: new Vector3(...view.position), aim: new Vector3(...view.target),
+      position: new Vector3(...view.position), target: new Vector3(...view.target),
       width: view.width, aperture: view.aperture,
     };
-    if (view.connector && model.userData.detailTarget) {
-      current.aim.fromArray(model.userData.detailTarget);
-      current.position.add(current.aim);
+    if (view.connector) {
+      current.target.fromArray(model.userData[view.connector === true ? "detailTarget" : view.connector]);
+      current.position.add(current.target);
     }
     if (transition) {
       const t = Math.min(1,(elapsed-transition.start)/.8);
       const e = t*t*(3-2*t);
       current.position.lerp(transition.pose.position,1-e);
-      current.aim.lerp(transition.pose.aim,1-e);
+      current.target.lerp(transition.pose.target,1-e);
       current.width = transition.pose.width+(current.width-transition.pose.width)*e;
       current.aperture = transition.pose.aperture+(current.aperture-transition.pose.aperture)*e;
       if (t===1) transition=null;
     }
     pose=current;
-    const angle = Math.sin(elapsed*.42)*.045;
-    camera.position.copy(current.position);
-    camera.position.x += selected ? angle*.11 : angle*.32;
-    camera.lookAt(current.aim);
-    const distance = camera.position.distanceTo(current.aim);
+    const time = elapsed;
+    const distance = cameraMove(camera,current,time,selected!==0);
     const sceneWidth = current.width*Math.max(1,camera.aspect/1.6);
     camera.fov = 2*Math.atan(sceneWidth/(2*distance*camera.aspect))*180/Math.PI;
     camera.updateProjectionMatrix();
-    key.position.x = -.42 + Math.sin(elapsed*.53)*.10;
+    studioLight(key,time,selected!==0);
     film.uniforms.uFocus.value=distance;
     film.uniforms.uAperture.value=current.aperture;
+    film.uniforms.uTime.value=time;
     renderer.setRenderTarget(target);
     renderer.render(scene,camera);
     renderer.setRenderTarget(null);
@@ -157,7 +156,7 @@ export function mountArticleStudio(environment, postProcess, reducedMotion, forc
       selected=0; elapsed=0; previous=0; dirty=true; pose=null; transition=null;
       playing=forceMotion || !reducedMotion.matches;
       for (const [index,button] of shotButtons.entries()) {
-        button.textContent = index === 0 ? "Общий вид" : sku === "WEP-30L" ? "Нижняя сторона" : sku === "RSM10W24L20" ? "Контакты" : "Разъём";
+        button.textContent = entry.views[index].title;
         button.setAttribute("aria-pressed",String(index===0));
       }
       updateMotion();

@@ -8,6 +8,7 @@ import { makeMES2300 } from "./mes2300.js";
 import { mountKitScene } from "./kit-scene.js";
 import { mountConnectionCover } from "./connection-cover.js";
 import { mountArticleStudio } from "./article-studio.js";
+import { cameraMove, studioLight } from "./cinematography.js";
 
 const cameraStage = document.querySelector(".product-camera");
 const canvas = document.querySelector("#product-canvas");
@@ -19,9 +20,9 @@ const fullMotion = query.get("motion") === "on";
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const shots = [
-  { camera: [.468, .292, 1.102], target: [0, .021, 0], width: .53, portrait: .48, aperture: 0 },
-  { camera: [-.142, .065, .259], target: [-.008, .030, .103], width: .164, portrait: .095, aperture: 1 },
-  { camera: [.258, .062, .251], target: [.159, .029, .104], width: .127, portrait: .082, aperture: .60 },
+  { camera: [.468, .292, 1.102], target: [0, .021, 0], width: .54, portrait: .48, aperture: 0 },
+  { camera: [-.100, .053, .221], target: [.010, .025, .103], width: .143, portrait: .093, aperture: .85 },
+  { camera: [.258, .055, .231], target: [.159, .023, .104], width: .127, portrait: .082, aperture: .68 },
   { camera: [-.247, .061, .254], target: [-.170, .026, .102], width: .112, portrait: .072, aperture: .48 },
   { camera: [-.247, .061, .254], target: [-.174, .025, .102], width: .112, portrait: .088, aperture: .32 },
 ].map(shot => ({
@@ -90,7 +91,7 @@ function finishMetal(material) {
         float finish = studioFinish(vStudioPosition * vec3(2300., 6100., 4800.));
         float focus = 1. - smoothstep(.3, 1.7, length(fwidth(vStudioPosition*5200.)));
         roughnessFactor = clamp(roughnessFactor + (finish-.5)*.19*focus, .08, .95);
-        diffuseColor.rgb *= 1. + (finish-.5)*.063*focus;
+        diffuseColor.rgb *= 1. + (finish-.5)*.105*focus;
       `)
       .replace("#include <opaque_fragment>", `
         vec3 worldNormal = inverseTransformDirection(normal, viewMatrix);
@@ -117,6 +118,7 @@ function postProcess(target, camera) {
       uFar: { value: camera.far },
       uFocus: { value: 1 },
       uAperture: { value: 0 },
+      uTime: { value: 0 },
     },
     vertexShader: `
       varying vec2 uvFilm;
@@ -129,7 +131,7 @@ function postProcess(target, camera) {
       #include <packing>
       uniform sampler2D tColor,tDepth;
       uniform vec2 uSize;
-      uniform float uNear,uFar,uFocus,uAperture;
+      uniform float uNear,uFar,uFocus,uAperture,uTime;
       varying vec2 uvFilm;
 
       float distanceAt(vec2 point) {
@@ -138,30 +140,41 @@ function postProcess(target, camera) {
 
       void main() {
         vec3 color = texture2D(tColor,uvFilm).rgb;
+        float depth = distanceAt(uvFilm);
         if (uAperture > .001) {
-          float depth = distanceAt(uvFilm);
-          float blur = min(9.,abs(1./depth-1./uFocus)*5.2*uAperture)*min(1.25,uSize.y/650.);
+          float blur = min(11.,abs(1./depth-1./uFocus)*6.8*uAperture)*min(1.15,uSize.y/650.);
           if (blur > .7) {
-            float weights = 1.;
-            for (int i=0; i<10; i++) {
+            float weights = 1.65;
+            color *= weights;
+            for (int i=0; i<20; i++) {
               float sampleIndex = float(i)+.5;
               float angle = sampleIndex*2.399963;
-              vec2 point = uvFilm + vec2(cos(angle),sin(angle))*sqrt(sampleIndex/10.)*blur/uSize;
-              float weight = smoothstep(depth-.015,depth-.001,distanceAt(point));
+              float radius = sqrt(sampleIndex/20.);
+              vec2 point = uvFilm + vec2(cos(angle),sin(angle))*radius*blur/uSize;
+              float sampleDepth = distanceAt(point);
+              float weight = exp(-radius*radius*1.25) * smoothstep(depth-.017,depth-.001,sampleDepth);
               color += texture2D(tColor,point).rgb*weight;
               weights += weight;
             }
             color /= weights;
           }
         }
-        float vignette = smoothstep(.18,.78,length((uvFilm-.5)*vec2(.96,1.10)));
+        vec3 bloom = vec3(0.);
+        for (int i=0; i<8; i++) {
+          float angle = float(i)*2.399963;
+          vec2 offset = vec2(cos(angle),sin(angle))*(2.+float(i)*.45)/uSize;
+          bloom += max(texture2D(tColor,uvFilm+offset).rgb-vec3(1.15),0.);
+        }
+        color += bloom*.018;
+        float vignette = smoothstep(.20,.80,length((uvFilm-.5)*vec2(.94,1.12)));
         vec3 graded = mix(color, vec3(dot(color,vec3(.2126,.7152,.0722))), .12);
-        graded *= mix(vec3(1.035,1.01,.965),vec3(.87,.94,1.12),1.-smoothstep(.015,.38,dot(color,vec3(.2126,.7152,.0722))));
+        graded *= mix(vec3(1.025,1.005,.974),vec3(.88,.96,1.07),1.-smoothstep(.015,.38,dot(color,vec3(.2126,.7152,.0722))));
         gl_FragColor = vec4(max(vec3(0.),graded*(1.-vignette*.28)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        float grain = fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
-        gl_FragColor.rgb = max(vec3(0.),gl_FragColor.rgb + grain*.013);
+        float grain = fract(52.9829189*fract(dot(floor(gl_FragCoord.xy)+vec2(floor(uTime*24.)*19.,floor(uTime*24.)*7.),vec2(.06711056,.00583715))))-.5;
+        float grainAmount = .016 * (.7 + .5 * gl_FragColor.g);
+        gl_FragColor.rgb = max(vec3(0.),gl_FragColor.rgb + grain*grainAmount);
       }
     `,
   });
@@ -179,11 +192,11 @@ function createStudio() {
   scene.environment = studioReflection(renderer);
   scene.environmentIntensity = .72;
 
-  const key = new DirectionalLight("#fffdf9", 2.29);
+  const key = new DirectionalLight("#fffdf9", 2.15);
   key.position.set(-.27, .57, .64);
   const kicker = new DirectionalLight("#f2f5ff", 1.13);
   kicker.position.set(.66, .55, -.13);
-  const frontFill = new DirectionalLight("#fffdfb", .40);
+  const frontFill = new DirectionalLight("#fffdfb", .34);
   frontFill.position.set(.035, .31, .75);
   scene.add(key, kicker, frontFill, new HemisphereLight("#eef1f7", "#88898d", .79));
 
@@ -224,7 +237,7 @@ function createStudio() {
   });
   const film = postProcess(target, camera);
   const screen = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  return { renderer, scene, camera, target, film, screen, product };
+  return { renderer, scene, camera, target, film, screen, product, key };
 }
 
 const studioState = {
@@ -272,12 +285,12 @@ function chooseShot(index) {
 function render(now) {
   studioState.frame = 0;
   if (!studioState.visible || studioState.suspended || document.hidden || !studioState.scene) return;
-  const { renderer, scene, camera, target, film, screen, product } = studioState.scene;
+  const { renderer, scene, camera, target, film, screen, product, key } = studioState.scene;
   const comparison = studioState.selected === 4;
   const stacked = cameraStage.clientWidth <= 660;
   const delta = studioState.previous ? (now - studioState.previous) / 1000 : 0;
   studioState.previous = now;
-  studioState.elapsed += Math.min(delta, .12);
+  if (changesWithTime()) studioState.elapsed += Math.min(delta, .12);
   if (studioState.dirty) {
     const { clientWidth: width, clientHeight: height } = cameraStage;
     if (!width || !height) return;
@@ -308,20 +321,16 @@ function render(now) {
   }
   studioState.pose = pose;
 
-  const drift = changesWithTime() ? Math.sin(studioState.elapsed*.88) : 0;
+  const time = changesWithTime() ? studioState.elapsed : 0;
+  const drift = Math.sin(time*.49);
   lightTravel.value = .032 + .065 * drift;
-  camera.position.copy(pose.position);
-  if (!comparison) {
-    camera.position.x += drift * (studioState.selected ? .010 : .029);
-    camera.position.y += drift * (studioState.selected ? .0025 : .008);
-  }
-  camera.lookAt(pose.target);
-  camera.rotateZ(pose.roll);
-  const distance = camera.position.distanceTo(pose.target);
+  studioLight(key, comparison ? 0 : time, studioState.selected !== 0);
+  const distance = cameraMove(camera, pose, comparison ? 0 : time, studioState.selected !== 0, pose.roll);
   camera.fov = 2 * Math.atan(pose.width / (2 * camera.aspect * distance)) * 180 / Math.PI;
   camera.updateProjectionMatrix();
   film.uniforms.uFocus.value = distance;
   film.uniforms.uAperture.value = pose.aperture;
+  film.uniforms.uTime.value = comparison ? 0 : time;
   const width = cameraStage.clientWidth;
   const height = cameraStage.clientHeight;
   function display(power, x, y, w, h) {
