@@ -282,6 +282,7 @@
   .kit-scene-caption { font-size: 12px; }
   .kit-readout h3 { font-size: clamp(29px,8.5vw,49px); margin: 2px 0 6px; }
   #kit-specs { font-size: 11px; }
+  .kit-stage[data-view=ports] ~ .kit-readout #kit-specs { display: none; }
   .kit-views { width: 100%; gap: 6px; justify-content: space-between; }
   .kit-views button { font-size: 14px; }
   .kit-wheel { grid-area: 2 / 1; width: min(96%,clamp(274px,35svh,310px)); justify-self: center; margin: 2px 0 30px; }
@@ -319,7 +320,7 @@
   .kit-edit-panel { padding-top: 6px; }
   .kit-edit-description { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .kit-readout h3 { font-size: 28px; margin-block: 1px; }
-  .kit-stage[data-view=detail] ~ .kit-readout #kit-specs, .kit-stage[data-view=ports] ~ .kit-readout #kit-specs { display: none; }
+  .kit-stage[data-view=detail] ~ .kit-readout #kit-specs { display: none; }
   .kit-variant { min-height: 57px; padding-block: 6px; }
   .kit-order .kit-inventory { margin-top: 0; }
 }

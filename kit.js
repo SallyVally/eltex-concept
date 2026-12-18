@@ -23,16 +23,35 @@
   const caption = builder.querySelector(".kit-scene-caption");
   const preview = builder.querySelector(".kit-preview");
   const bearings = { first: -60, second: 60, cable: 180 };
+  const rhythms = {
+    detent: [22],
+    first: [36, 44, 19],
+    second: [19, 44, 36],
+    cable: [23, 36, 23],
+    power: [19, 38, 40],
+    short: [33, 42, 18],
+    long: [18, 83, 33],
+    installed: [32],
+    removed: [17, 40, 17],
+    view: [18],
+    ports: [22, 150, 38, 62, 68, 60, 36, 84, 20],
+    assembled: [20, 45, 38, 35, 58, 66, 23],
+  };
+  rhythms.returnPath = [...rhythms.ports].reverse();
+  const travelTime = rhythms.ports.reduce((sum, ms) => sum + ms, 0);
+  const lengthRhythm = () => cable.value === "RSM10PDAC2" ? "long" : "short";
+  let sourceDevice = "first";
+  let lastSignal;
   let bearing = bearings.first;
   let lastPulse = -Infinity;
 
-  function pulse(event, duration) {
+  function pulse(event, name) {
     if (!event.isTrusted || event.pointerType === "mouse" || !navigator.maxTouchPoints ||
         typeof navigator.vibrate !== "function" || document.hidden || navigator.userActivation?.hasBeenActive === false) return;
     const now = performance.now();
-    if (now - lastPulse < 65) return;
+    if (name !== "assembled" && now - lastPulse < (name === "detent" ? 90 : 65)) return;
     try {
-      if (navigator.vibrate(duration)) lastPulse = now;
+      if (navigator.vibrate(rhythms[name])) lastPulse = now;
     } catch {}
   }
 
@@ -41,7 +60,7 @@
     wheel.style.setProperty("--bearing", bearing + "deg");
   }
 
-  function setView(view) {
+  function setView(view, signal = null) {
     const overview = view === "wide" || view === "ports";
     const isCable = selected === "cable";
     const position = slots.querySelector(`[data-kit-focus="${selected}"] .kit-slot-top`).textContent;
@@ -57,7 +76,7 @@
     specs.textContent = overview ? `XG1 ↔ XG1 · ${labelFor("cable")}`
       : isCable ? "Медный кабель  /  SFP+ ↔ SFP+" : "24 × 1G PoE+  /  4 × 10G SFP+  /  380 Вт";
     preview.dataset.photo = isCable ? "RSM10PDAC1" : skuFor(selected);
-    builder.dispatchEvent(new CustomEvent("kitfocus"));
+    builder.dispatchEvent(new CustomEvent("kitfocus", { detail: signal }));
   }
 
   function skuFor(position) {
@@ -82,6 +101,7 @@
   function focusPosition(position) {
     if (!positions.includes(position)) return;
     selected = position;
+    if (selected !== "cable") sourceDevice = selected;
     pointTo(bearings[selected]);
     builder.dataset.selected = selected;
     for (const control of builder.querySelectorAll("[data-kit-focus]")) {
@@ -155,7 +175,7 @@
 
   form.addEventListener("change", event => {
     refreshKit();
-    if (event.target.matches(".kit-inventory input")) pulse(event, 12);
+    if (event.target.matches(".kit-inventory input")) pulse(event, event.target.checked ? "installed" : "removed");
     if (event.target === form) setView("wide");
     else if (event.target === cable || event.target === form.elements[selected]) setView(builder.dataset.shot);
   });
@@ -226,7 +246,7 @@
       gesture.aim = aim;
       if (aim) {
         aim.setAttribute("data-aim", "");
-        pulse(event, 8);
+        pulse(event, "detent");
       }
     }
   });
@@ -235,7 +255,9 @@
     const aim = aimedSlot(event);
     suppressClick = Boolean(gesture.moved || aim || Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y) > gesture.radius*.29);
     if (aim) {
-      if (aim !== gesture.aim || lastPulse < gesture.started) pulse(event, 12);
+      if (aim !== gesture.aim || lastPulse < gesture.started || performance.now() - lastPulse > 160) {
+        pulse(event, aim.dataset.kitFocus);
+      }
       focusPosition(aim.dataset.kitFocus);
     }
     clearGesture();
@@ -251,15 +273,27 @@
     const button = event.target.closest("button");
     if (!button) return;
     if (button.dataset.kitFocus) {
-      if (selected !== button.dataset.kitFocus || stage.dataset.view !== "item") pulse(event, 14);
+      if (selected !== button.dataset.kitFocus || stage.dataset.view !== "item") pulse(event, button.dataset.kitFocus);
       focusPosition(button.dataset.kitFocus);
     } else if (button.dataset.kitShot) {
-      if (stage.dataset.view !== button.dataset.kitShot) pulse(event, 8);
-      setView(button.dataset.kitShot);
+      const shot = button.dataset.kitShot;
+      if (shot === "ports") {
+        const start = performance.now();
+        const repeat = stage.dataset.view === "ports" && lastSignal;
+        if (repeat && start - lastSignal.start < travelTime) return;
+        const reverse = repeat ? !lastSignal.reverse : sourceDevice === "second";
+        lastSignal = { start, duration: travelTime, reverse };
+        pulse(event, reverse ? "returnPath" : "ports");
+        setView(shot, lastSignal);
+      } else if (shot !== stage.dataset.view) {
+        pulse(event, "view");
+        setView(shot);
+      }
     } else if (button.dataset.kitValue) {
       const field = form.elements[selected];
-      if (field.value !== button.dataset.kitValue) pulse(event, 14);
+      const changed = field.value !== button.dataset.kitValue;
       field.value = button.dataset.kitValue;
+      if (changed) pulse(event, selected === "cable" ? lengthRhythm() : "power");
       builder.dataset.shot = selected === "cable" || stage.dataset.live !== "ready" ? "item" : "detail";
       field.dispatchEvent(new Event("change", { bubbles: true }));
     }
@@ -267,6 +301,7 @@
   coverLength?.addEventListener("change", event => {
     if (!event.target.matches('input[name="cover-length"]')) return;
     cable.value = event.target.value;
+    pulse(event, lengthRhythm());
     cable.dispatchEvent(new Event("change", { bubbles: true }));
   });
   document.querySelector('.cover-check[href="#kit-order"]')?.addEventListener("click", () => setView("wide"));
@@ -286,7 +321,7 @@
     const context = ["Задача: соединить два MES2300-24P через SFP+ DAC", ...inventory,
       "Подтвердите поддержку DAC обеими ревизиями и версиями ПО."].join("\n");
     addWorksheetParts(missing.map(({ item, needed }) => [item.sku, needed]), "Комплект подключения MES2300-24P", context);
-    pulse(event, 22);
+    pulse(event, "assembled");
   });
   function useSheetKit() {
     const counts = catalogWorksheetItems();

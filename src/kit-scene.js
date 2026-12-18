@@ -48,6 +48,7 @@ function makeStudioFloor() {
       uTime: { value: 0 },
       uConnected: { value: false },
       uCable: { value: false },
+      uSignal: { value: new Vector3() },
     },
     vertexShader: `
       varying vec3 vWorld;
@@ -60,6 +61,7 @@ function makeStudioFloor() {
       varying vec3 vWorld;
       uniform float uTime;
       uniform bool uConnected, uCable;
+      uniform vec3 uSignal;
       float hash(vec2 p) {
         vec3 p3 = fract(vec3(p.xyx)*.1031);
         p3 += dot(p3, p3.yzx+33.33);
@@ -112,6 +114,10 @@ function makeStudioFloor() {
         base *= .72+.56*texture + .12*grit;
         if(uConnected) {
           base *= contact(p-vec2(.032,-.171))*contact(p-vec2(-.057,.145));
+          if (uSignal.z > 0.) {
+            vec2 d = p - uSignal.xy;
+            base += vec3(.064,.285,.88) * uSignal.z * exp(-dot(d,d)*1580.);
+          }
         } else if(uCable) {
           base *= 1.-.82*band(length(p)-.08,.003,.014);
         } else {
@@ -177,7 +183,24 @@ function createKit(canvas, createEnvironment, postProcess) {
   const ports = locations.map(location => new Vector3(...firstUplink).add(location));
   const connections = new Group();
   const jacket = new MeshStandardMaterial({ color: "#25262a", roughness: .41, metalness: .10 });
-  const wire = new Mesh(undefined, jacket);
+  const signalPosition = { value: -1 };
+  const insulation = jacket.clone();
+  insulation.onBeforeCompile = shader => {
+    shader.uniforms.uTravel = signalPosition;
+    shader.vertexShader = "varying float vDistance;\n" + shader.vertexShader.replace(
+      "#include <begin_vertex>", "#include <begin_vertex>\n vDistance = uv.x;"
+    );
+    shader.fragmentShader = "varying float vDistance; uniform float uTravel;\n" + shader.fragmentShader.replace(
+      "#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+        if (uTravel >= 0.) {
+          float d = vDistance - uTravel;
+          totalEmissiveRadiance += vec3(.14,.55,1.65) * exp(-d*d*135.)
+            + vec3(1.6,2.,2.6) * exp(-d*d*1550.);
+        }`
+    );
+  };
+  const wire = new Mesh(undefined, insulation);
+  const point = new Vector3();
   connections.add(plug(ports[0],jacket), plug(ports[1],jacket), wire);
   scene.add(...switches,connections);
   const coils = new Map();
@@ -233,7 +256,13 @@ function createKit(canvas, createEnvironment, postProcess) {
     film.uniforms.uMobile.value = Number(mobileGraphics.matches);
   }
 
-  function render(pose,time,frameWidth,centerX,centerY) {
+  function render(pose,time,frameWidth,centerX,centerY,travel) {
+    signalPosition.value = travel;
+    const glow = floor.material.uniforms.uSignal.value;
+    if (travel >= 0) {
+      wire.geometry.parameters.path.getPointAt(travel,point);
+      glow.set(point.x,point.z,.52 + .48*Math.sin(Math.PI*travel));
+    } else glow.z = 0;
     const distance = cameraMove(camera,pose,time,pose.aperture > 0,pose.roll);
     camera.fov = 2*Math.atan(frameWidth/(2*distance*camera.aspect))*180/Math.PI;
     camera.setViewOffset(canvas.width,canvas.height,canvas.width*(.5-centerX),canvas.height*(.5-centerY),canvas.width,canvas.height);
@@ -281,7 +310,7 @@ export function mountKitScene(createEnvironment,reducedMotion,forceMotion,postPr
   const { first, second, cable } = builder.querySelector("form").elements;
   const desktop = matchMedia("(min-width: 791px)");
   const projected = new Vector3();
-  let studio, desired, pose, transition, requested;
+  let studio, desired, pose, transition, requested, signal;
   let previous = 0, elapsed = 0;
   let visible = false, suspended = false, dirty = true;
 
@@ -289,9 +318,10 @@ export function mountKitScene(createEnvironment,reducedMotion,forceMotion,postPr
     if (studio && visible && !suspended && pageSceneActive() && !requested) requested = requestAnimationFrame(draw);
   }
 
-  function update() {
+  function update(event) {
     if (!studio) return;
     const { selected,shot } = builder.dataset;
+    signal = shot === "ports" ? event?.detail : null;
     studio.select(first.value,second.value,cable.value);
     const detailTarget = studio.show(selected,shot);
     const next = viewPose(shot,selected,detailTarget);
@@ -336,7 +366,13 @@ export function mountKitScene(createEnvironment,reducedMotion,forceMotion,postPr
     const region = compact ? .96 : Math.min(.63, .72-139/width);
     const frameWidth = Math.max(pose.width/region,pose.height*aspect/(compact ? .64 : .74));
     const centerX = compact ? .50 : 1 - region/2 - .022;
-    studio.render(pose,motion ? elapsed : 0,frameWidth,centerX,.565);
+    let travel = -1;
+    if (signal && motion) {
+      const progress = Math.max(0, (now - signal.start) / signal.duration);
+      if (progress < 1) travel = signal.reverse ? 1 - progress : progress;
+      else signal = null;
+    }
+    studio.render(pose,motion ? elapsed : 0,frameWidth,centerX,.565,travel);
     const overview = builder.dataset.shot === "wide";
     labels.hidden = !overview;
     if (overview) {
