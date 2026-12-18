@@ -13,18 +13,40 @@
   const positions = ["first", "second", "cable"];
   const inventory = { first: "installedFirst", second: "installedSecond", cable: "installedCable" };
   let selected = "first";
-  const narrow = matchMedia("(max-width: 790px)");
+  const stage = builder.querySelector(".kit-stage");
+  const slots = builder.querySelector(".kit-slots");
+  const wheel = builder.querySelector(".kit-wheel");
+  const hub = builder.querySelector(".kit-hub");
+  const shots = builder.querySelector(".kit-views");
+  const heading = builder.querySelector("#kit-selected-name");
+  const specs = builder.querySelector("#kit-specs");
+  const caption = builder.querySelector(".kit-scene-caption");
+  const preview = builder.querySelector(".kit-preview");
+  const bearings = { first: -60, second: 60, cable: 180 };
+  let bearing = bearings.first;
 
-  function showOverall() {
-    builder.dispatchEvent(new CustomEvent("kitfocus", { detail: "wide" }));
-    document.querySelector(".kit-stage").scrollIntoView({ block: "nearest", behavior: "auto" });
+  function pointTo(angle) {
+    bearing += ((angle - bearing) % 360 + 540) % 360 - 180;
+    wheel.style.setProperty("--bearing", bearing + "deg");
   }
 
-  function showEditor() {
-    if (!narrow.matches) return;
-    const header = document.querySelector(".masthead").offsetHeight;
-    const figure = builder.querySelector(".kit-figure").offsetHeight;
-    window.scrollTo({ top: window.scrollY + form.getBoundingClientRect().top - header - figure - 6, behavior: "auto" });
+  function setView(view) {
+    const overview = view === "wide" || view === "ports";
+    const isCable = selected === "cable";
+    const position = slots.querySelector(`[data-kit-focus="${selected}"] .kit-slot-top`).textContent;
+    stage.dataset.view = view;
+    builder.dataset.shot = view;
+    shots.querySelector('[data-kit-shot="detail"]').textContent = isCable ? "Штекер" : "Питание";
+    for (const shot of builder.querySelectorAll("[data-kit-shot]")) {
+      shot.setAttribute("aria-pressed", String(shot.dataset.kitShot === view));
+    }
+    const model = isCable ? cable.value : "MES2300-24P";
+    heading.textContent = overview ? "SFP+ DAC" : model;
+    caption.textContent = overview ? "Прямое соединение" : position + "  /  " + labelFor(selected);
+    specs.textContent = overview ? `XG1 ↔ XG1 · ${labelFor("cable")} · Длина на схеме условная`
+      : isCable ? "Медный кабель  /  SFP+ ↔ SFP+" : "24 × 1G PoE+  /  4 × 10G SFP+  /  380 Вт";
+    preview.dataset.photo = isCable ? "RSM10PDAC1" : skuFor(selected);
+    builder.dispatchEvent(new CustomEvent("kitfocus"));
   }
 
   function skuFor(position) {
@@ -37,35 +59,29 @@
 
   function variantCards(position) {
     if (position === "cable") return [
-      { value: "RSM10PDAC1", title: "1 метр", detail: "RSM10PDAC1", photo: "RSM10PDAC1" },
-      { value: "RSM10PDAC2", title: "2 метра", detail: "RSM10PDAC2", photo: "RSM10PDAC1" },
+      { value: "RSM10PDAC1", title: "1 метр", detail: "RSM10PDAC1" },
+      { value: "RSM10PDAC2", title: "2 метра", detail: "RSM10PDAC2" },
     ];
     return [
-      { value: "AC", title: "220 В AC", detail: "Переменный ток", photo: "MES2300-24P_AC" },
-      { value: "DC", title: "48 В DC", detail: "Постоянный ток", photo: "MES2300-24P_DC" },
+      { value: "AC", title: "220 В AC", detail: "Переменный ток" },
+      { value: "DC", title: "48 В DC", detail: "Постоянный ток" },
     ];
   }
 
   function focusPosition(position) {
     if (!positions.includes(position)) return;
     selected = position;
-    const index = positions.indexOf(position);
+    pointTo(bearings[selected]);
     builder.dataset.selected = selected;
     for (const control of builder.querySelectorAll("[data-kit-focus]")) {
       control.setAttribute("aria-pressed", String(control.dataset.kitFocus === selected));
     }
-    document.querySelector("#kit-selected-label").textContent = position === "cable" ? "Кабель DAC" : `Коммутатор ${index + 1}`;
-    document.querySelector("#kit-selected-index").textContent = `0${index + 1} / 03`;
-    document.querySelector("#kit-selected-name").textContent = position === "cable" ? "SFP+ DAC" : "MES2300-24P";
-    document.querySelector("#kit-selected-description").textContent = position === "cable" ? "Длина кабельной трассы с учётом прокладки." : "Выберите исполнение по питанию.";
+    document.querySelector("#kit-selected-description").textContent = position === "cable" ? "Длина кабеля" : "Питание";
     variants.innerHTML = variantCards(position).map(option => `<button type="button" class="kit-variant" data-kit-value="${option.value}" aria-pressed="${form.elements[position].value === option.value}">
-      <span class="kit-variant-photo" data-photo="${option.photo}"></span>
       <span class="kit-variant-copy"><strong>${option.title}</strong><small>${option.detail}</small></span><i aria-hidden="true"></i>
     </button>`).join("");
     for (const label of form.querySelectorAll("[data-kit-inventory]")) label.hidden = label.dataset.kitInventory !== selected;
-    form.querySelector("[data-kit-prev]").hidden = index === 0;
-    form.querySelector("[data-kit-next]").textContent = index === 2 ? "К общему плану ↗" : "Следующая позиция →";
-    builder.dispatchEvent(new CustomEvent("kitfocus", { detail: position }));
+    setView("item");
   }
 
   function updateSelection(parts) {
@@ -76,7 +92,6 @@
       const sku = skuFor(position);
       const installed = form.elements[inventory[position]].checked;
       slot.querySelector("strong").textContent = labelFor(position);
-      slot.querySelector(".kit-slot-photo").dataset.photo = position === "cable" ? "RSM10PDAC1" : sku;
       const part = required.get(sku);
       const onSheet = !installed && remaining.get(sku) > 0;
       if (onSheet) remaining.set(sku, remaining.get(sku)-1);
@@ -123,29 +138,95 @@
     if (summary.textContent !== message) summary.textContent = message;
   }
 
-  form.addEventListener("change", refreshKit);
+  form.addEventListener("change", event => {
+    refreshKit();
+    if (event.target === form) setView("wide");
+    else if (event.target === cable || event.target === form.elements[selected]) setView(builder.dataset.shot);
+  });
+
+  wheel.addEventListener("keydown", event => {
+    if (event.key === "Escape" && gesture) {
+      suppressClick = true;
+      hub.releasePointerCapture(gesture.pointerId);
+      clearGesture();
+      return;
+    }
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    const step = ["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1;
+    const index = (positions.indexOf(selected) + step + positions.length) % positions.length;
+    slots.children[index].focus({ preventScroll: true });
+    focusPosition(positions[index]);
+  });
+
+  let gesture;
+  let suppressClick = false;
+
+  function clearGesture() {
+    wheel.removeAttribute("data-dragging");
+    pointTo(bearings[selected]);
+    for (const slot of slots.children) slot.removeAttribute("data-aim");
+    gesture = null;
+  }
+
+  function aimedSlot(event) {
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < gesture.radius * .29 || distance > gesture.radius * 1.28) return null;
+    const angle = Math.atan2(dx, -dy) * 180 / Math.PI;
+    if (Math.abs(angle) >= 120) return slots.children[2];
+    return slots.children[angle < 0 ? 0 : 1];
+  }
+
+  hub.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0 || gesture) return;
+    const rect = wheel.getBoundingClientRect();
+    gesture = {
+      pointerId: event.pointerId,
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      radius: rect.width / 2,
+    };
+    suppressClick = false;
+    hub.setPointerCapture(event.pointerId);
+  });
+  hub.addEventListener("pointermove", event => {
+    if (gesture?.pointerId !== event.pointerId) return;
+    const aim = aimedSlot(event);
+    if (aim) {
+      gesture.moved = true;
+      wheel.setAttribute("data-dragging", "");
+      pointTo(Math.atan2(event.clientX - gesture.x, gesture.y - event.clientY) * 180 / Math.PI);
+    }
+    for (const slot of slots.children) slot.toggleAttribute("data-aim", slot === aim);
+  });
+  hub.addEventListener("pointerup", event => {
+    if (gesture?.pointerId !== event.pointerId) return;
+    const aim = aimedSlot(event);
+    suppressClick = Boolean(gesture.moved || aim || Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y) > gesture.radius*.29);
+    if (aim) focusPosition(aim.dataset.kitFocus);
+    clearGesture();
+  });
+  hub.addEventListener("lostpointercapture", clearGesture);
+  hub.addEventListener("contextmenu", event => event.preventDefault());
+  hub.addEventListener("click", event => {
+    if (suppressClick && event.detail) event.stopPropagation();
+    suppressClick = false;
+  });
+
   builder.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button) return;
     if (button.dataset.kitFocus) {
       focusPosition(button.dataset.kitFocus);
-      showEditor();
+    } else if (button.dataset.kitShot) {
+      setView(button.dataset.kitShot);
     } else if (button.dataset.kitValue) {
       const field = form.elements[selected];
       field.value = button.dataset.kitValue;
+      builder.dataset.shot = selected === "cable" || stage.dataset.live !== "ready" ? "item" : "detail";
       field.dispatchEvent(new Event("change", { bubbles: true }));
-      builder.dispatchEvent(new CustomEvent("kitfocus", { detail: selected }));
-    } else if (button.hasAttribute("data-kit-prev")) {
-      focusPosition(positions[positions.indexOf(selected)-1]);
-      showEditor();
-    } else if (button.hasAttribute("data-kit-next")) {
-      const next = positions[positions.indexOf(selected)+1];
-      if (next) {
-        focusPosition(next);
-        form.querySelector("#kit-selected-name").focus({ preventScroll: true });
-        showEditor();
-      }
-      else showOverall();
     }
   });
   coverLength?.addEventListener("change", event => {
@@ -153,6 +234,7 @@
     cable.value = event.target.value;
     cable.dispatchEvent(new Event("change", { bubbles: true }));
   });
+  document.querySelector('.cover-check[href="#kit-order"]')?.addEventListener("click", () => setView("wide"));
   document.addEventListener("worksheetchange", refreshKit);
   document.querySelector("[data-kit-from-product]").addEventListener("click", () => {
     first.value = new FormData(productOptions).get("sku").endsWith("_DC") ? "DC" : "AC";

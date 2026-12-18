@@ -1,37 +1,13 @@
 import {
-  CatmullRomCurve3, Color, DirectionalLight, Group, HemisphereLight, Mesh,
-  MeshStandardMaterial, NeutralToneMapping, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial,
-  SRGBColorSpace, TubeGeometry, Vector3, WebGLRenderer,
+  CatmullRomCurve3, Color, DepthTexture, DirectionalLight, Group, HalfFloatType, HemisphereLight, Mesh,
+  MeshStandardMaterial, NeutralToneMapping, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial,
+  SpotLight, SRGBColorSpace, TubeGeometry, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from "three";
+import { cameraMove } from "./cinematography.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { firstUplink, makeMES2300 } from "./mes2300.js";
-import { mobileGraphics, pixelRatio, frameInterval, pageSceneActive, watchModal, observeScene } from "./render-performance.js";
-
-const views = {
-  wide: { target: new Vector3(.018, .020, .07), width: .70, height: .58, azimuth: .31, elevation: .72 },
-  ports: { target: new Vector3(.164, .025, .161), width: .36, height: .39, azimuth: .38, elevation: .62 },
-  first: { target: new Vector3(.032, .022, -.122), width: .53, height: .32, azimuth: .39, elevation: .37 },
-  second: { target: new Vector3(-.057, .022, .184), width: .53, height: .32, azimuth: .39, elevation: .39 },
-  cable: { target: new Vector3(.18, .017, .226), width: .43, height: .40, azimuth: .23, elevation: .90 },
-};
-
-function contactShadow(x, z) {
-  const shadow = new Mesh(new PlaneGeometry(.53, .31), new ShaderMaterial({
-    vertexShader: `varying vec2 vUv;
-      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `varying vec2 vUv;
-      void main() {
-        vec2 edge = abs(vUv - .5) - vec2(.37, .30);
-        float distanceToBase = length(max(edge, 0.)) + min(max(edge.x, edge.y), 0.);
-        gl_FragColor = vec4(.008, .011, .018, .75 * (1. - smoothstep(-.02, .10, distanceToBase)));
-      }`,
-    transparent: true,
-    depthWrite: false,
-  }));
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.set(x, -.0015, z);
-  return shadow;
-}
+import { articleModels, batchArticleMeshes } from "./article-models.js";
+import { mobileGraphics, pixelRatio, frameInterval, samples, pageSceneActive, watchModal, observeScene } from "./render-performance.js";
 
 export function plug(position, jacket) {
   const connector = new Group();
@@ -66,174 +42,325 @@ function cablePath(first, second, length) {
   ]);
 }
 
-function createKit(canvas, createEnvironment) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: false });
-  renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = NeutralToneMapping;
-  renderer.toneMappingExposure = 1.03;
-  const scene = new Scene();
-  scene.background = new Color("#151a23");
-  scene.environment = createEnvironment(renderer);
-  scene.environmentIntensity = .69;
-  scene.add(new HemisphereLight("#e1e9fa", "#353744", .63));
-  const key = new DirectionalLight("#fff3df", 2.15);
-  key.position.set(-.37, .72, .42);
-  scene.add(key);
-  const rim = new DirectionalLight("#a6bdff", 1.74);
-  rim.position.set(.56, .26, -.43);
-  scene.add(rim);
-
-  const floor = new Mesh(new PlaneGeometry(4, 4), new ShaderMaterial({
-    vertexShader: `varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 p;
-      void main(){
-        float pool=exp(-dot(p*vec2(2.7,2.4),p*vec2(2.7,2.4)));
-        float sweep=exp(-pow((p.x+p.y*.35+.05)*7.0,2.0));
-        gl_FragColor=vec4(vec3(.006,.009,.017)+pool*vec3(.018,.023,.034)+pool*sweep*vec3(.009,.013,.027),1.);
-        #include <colorspace_fragment>
+function makeStudioFloor() {
+  const material = new ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uConnected: { value: false },
+      uCable: { value: false },
+    },
+    vertexShader: `
+      varying vec3 vWorld;
+      void main() {
+        vec4 world = modelMatrix * vec4(position,1.);
+        vWorld = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
       }`,
-    toneMapped:false,
-  }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -.002;
-  scene.add(floor);
-
-  const finish = makeMES2300(() => {}).group;
-  const units = [finish, finish.clone(true)];
-  units[0].position.set(.032, 0, -.171);
-  units[1].position.set(-.057, 0, .145);
-  const ports = units.map(unit => {
-    scene.add(contactShadow(unit.position.x, unit.position.z), unit);
-    return new Vector3(...firstUplink).add(unit.position);
+    fragmentShader: `
+      varying vec3 vWorld;
+      uniform float uTime;
+      uniform bool uConnected, uCable;
+      float hash(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx)*.1031);
+        p3 += dot(p3, p3.yzx+33.33);
+        return fract((p3.x+p3.y)*p3.z);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+                   mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x), f.y);
+      }
+      float band(float d, float width, float feather) {
+        return 1.-smoothstep(width, width+feather, abs(d));
+      }
+      float contact(vec2 p) {
+        vec2 d = abs(p)-vec2(.211,.099);
+        float dist = length(max(d,0.)) + min(max(d.x,d.y),0.);
+        return 1.-.56*exp(-max(0.,dist)*150.)-.38*exp(-max(0.,dist)*28.);
+      }
+      vec3 reflection(vec2 p, vec3 ray, float grain) {
+        vec3 reflected = vec3(ray.x,-ray.y,ray.z);
+        float t = (.102-p.y)/min(-.0001,reflected.z);
+        float x = p.x + t*reflected.x;
+        float y = t*reflected.y;
+        if(t < 0. || y > .065 || abs(x) > .235) return vec3(0.);
+        float blur = .0009 + .008*y/.044;
+        x += blur*grain;
+        float face = band(x,.211,.005)*band(y,.041,.013);
+        float ports = band(x-.026,.116,blur)*band(y-.021,.011,blur);
+        float socket = band(x+.183,.014,blur)*band(y-.024,.01,blur);
+        float uplink = band(x-.181,.034,blur)*band(y-.011,.005,blur);
+        return vec3(.23,.25,.28) * face * (1.-.77*max(ports,max(socket,uplink))) * exp(-y*66.);
+      }
+      void main(){
+        vec2 p = vWorld.xz;
+        vec3 ray = normalize(vWorld-cameraPosition);
+        float grit = hash(floor(p*4900.))-.5;
+        float texture = noise(p*43.)*.5 + noise(p*159.)*.28 + noise(p*670.)*.22;
+        float beam = p.x-.38*p.y + .025*sin(uTime*.36);
+        float spot = exp(-dot(p*vec2(2.4,2.7),p*vec2(2.4,2.7)));
+        float strips = band(beam-.04,.104,.074) + .43*band(beam+.14,.018,.036);
+        float edgeLight = band(beam-.315,.050,.044)+.48*band(beam-.42,.004,.015);
+        float grazing = pow(1.-clamp(-ray.y,0.,1.),3.);
+        vec3 base = vec3(.006,.007,.009) + vec3(.030,.037,.044)*(1.3*spot+.32);
+        base += vec3(.22,.255,.275)*strips*(.22+grazing)*(.42+spot);
+        base += vec3(.048,.080,.15)*edgeLight*(.41+grazing);
+        float joint = min(abs(fract(p.x*3.1+.65)-.5),abs(fract(p.y*3.1+.89)-.5));
+        base *= 1.-.28*band(joint,.0009,.0019);
+        base *= .72+.56*texture + .12*grit;
+        if(uConnected) {
+          base *= contact(p-vec2(.032,-.171))*contact(p-vec2(-.057,.145));
+        } else if(uCable) {
+          base *= 1.-.82*band(length(p)-.08,.003,.014);
+        } else {
+          base *= contact(p);
+          base += reflection(p,ray,grit)*(.6+texture*.65);
+        }
+        float mist = smoothstep(.40,1.8,length(p));
+        vec3 horizon = vec3(.012,.014,.017);
+        gl_FragColor = vec4(mix(base,horizon,mist),1.);
+      }`,
   });
-  const jacket = new MeshStandardMaterial({ color: "#436cc5", roughness: .47, metalness: .09 });
-  for (const point of ports) scene.add(plug(point, jacket));
-  const cable = new Mesh(new TubeGeometry(cablePath(...ports, "RSM10PDAC1"), 92, .0032, 10, false), jacket);
-  scene.add(cable);
-  const highlight = new Mesh(new PlaneGeometry(.48,.25),new ShaderMaterial({
-    uniforms: { uStrength: { value: 0 } },
-    vertexShader: `varying vec2 uvMark; void main(){uvMark=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 uvMark; uniform float uStrength;
-      void main(){
-        vec2 d=abs(uvMark-.5)-vec2(.45,.43);
-        float edge=max(d.x,d.y);
-        float border=1.-smoothstep(.002,.012,abs(edge));
-        float fill=(1.-smoothstep(-.09,.01,edge))*.09;
-        gl_FragColor=vec4(.37,.56,1.,(border*.66+fill)*uStrength);
-      }`,
-    transparent:true,depthWrite:false,
-  }));
-  highlight.rotation.x=-Math.PI/2;
-  highlight.position.y=-.0002;
-  scene.add(highlight);
-  let length = "RSM10PDAC1";
+  const floor = new Mesh(new PlaneGeometry(30, 30), material);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -.0004;
+  return floor;
+}
 
-  return {
-    renderer, scene, key, camera: new OrthographicCamera(-1, 1, 1, -1, .03, 4),
-    labelAnchors: [...units.map(unit => unit.position.clone().add(new Vector3(.105, .055, .025))),new Vector3(.266,.025,.253)],
-    focus(position) {
-      const index = position === "first" ? 0 : position === "second" ? 1 : -1;
-      highlight.material.uniforms.uStrength.value = index < 0 ? 0 : 1;
-      if (index >= 0) { highlight.position.x=units[index].position.x; highlight.position.z=units[index].position.z; }
-    },
-    select(first, second, nextLength) {
-      for (const [unit, power] of [[units[0], first], [units[1], second]]) {
-        unit.getObjectByName("power-AC").visible = power === "AC";
-        unit.getObjectByName("power-DC").visible = power === "DC";
-      }
-      if (nextLength !== length) {
-        cable.geometry.dispose();
-        cable.geometry = new TubeGeometry(cablePath(...ports, nextLength), 92, .0032, 10, false);
-        length = nextLength;
-      }
-    },
+function coatMetal(material) {
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vCase;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCase = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vCase;")
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+        vec3 p = floor(vCase*vec3(7100.,9500.,6700.));
+        float grit = fract(sin(dot(mod(p,289.),vec3(23.61,74.11,12.37)))*43758.54)-.5;
+        roughnessFactor = clamp(roughnessFactor + grit*.14,.06,1.);
+        diffuseColor.rgb *= 1.+grit*.073;
+      `)
+      .replace("#include <opaque_fragment>", `
+        float cut = vCase.x - vCase.z*.38;
+        float falloff = .22 + .78*smoothstep(-.16,.09,cut);
+        float strip = 1.-smoothstep(.007,.03,abs(cut+.14));
+        outgoingLight *= mix(1.,falloff+.30*strip,smoothstep(.040,.0435,vCase.y));
+        outgoingLight += vec3(.037,.068,.14)*smoothstep(.13,.25,cut)*smoothstep(.035,.044,vCase.y);
+        #include <opaque_fragment>`);
   };
 }
 
-export function mountKitScene(createEnvironment, reducedMotion, forceMotion) {
-  const stage = document.querySelector(".kit-stage");
-  const canvas = stage.querySelector("canvas");
-  const controls = stage.querySelector(".kit-views");
-  const labels = stage.querySelector(".kit-unit-labels");
-  const form = document.querySelector("#kit-order");
+function createKit(canvas, createEnvironment, postProcess) {
+  const renderer = new WebGLRenderer({ canvas, antialias: false, stencil: false });
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = .96;
+  const camera = new PerspectiveCamera(35, 1, .01, 20);
+  const scene = new Scene();
+  scene.background = new Color(.012,.014,.017);
+  scene.environment = createEnvironment(renderer);
+  scene.environmentIntensity = .35;
+  const floor = makeStudioFloor();
+  const key = new SpotLight("#fff5e6", 1.24, 1.7, .68, .93, 2);
+  key.position.set(-.31,.33,.36);
+  const rim = new DirectionalLight("#92aeeb", 1.65);
+  rim.position.set(.66,.09,-.32);
+  const fill = new DirectionalLight("#d9e9ff", 1.10);
+  fill.position.set(-.65,.33,.52);
+  scene.add(floor, key, key.target, rim, fill, new HemisphereLight("#c6d9fc", "#343337", .31));
+
+  const master = makeMES2300(coatMetal).group;
+  const switches = [master, master.clone(true)];
+  const locations = [new Vector3(.032,0,-.171), new Vector3(-.057,0,.145)];
+  const ports = locations.map(location => new Vector3(...firstUplink).add(location));
+  const connections = new Group();
+  const jacket = new MeshStandardMaterial({ color: "#25262a", roughness: .41, metalness: .10 });
+  const wire = new Mesh(undefined, jacket);
+  connections.add(plug(ports[0],jacket), plug(ports[1],jacket), wire);
+  scene.add(...switches,connections);
+  const coils = new Map();
+  const target = new WebGLRenderTarget(1,1,{
+    type: renderer.extensions.has("EXT_color_buffer_float") ? HalfFloatType : undefined,
+    depthTexture: new DepthTexture(1,1),
+  });
+  const film = postProcess(target,camera);
+  const screen = new PerspectiveCamera();
+  let length;
+
+  function select(first,second,cable) {
+    for (const [index,power] of [first,second].entries()) {
+      switches[index].getObjectByName("power-AC").visible = power === "AC";
+      switches[index].getObjectByName("power-DC").visible = power === "DC";
+    }
+    if (length !== cable) {
+      wire.geometry.dispose();
+      wire.geometry = new TubeGeometry(cablePath(...ports,cable),92,.0032,12,false);
+      length = cable;
+    }
+  }
+
+  function show(selected,shot) {
+    const connected = shot === "wide" || shot === "ports";
+    const showCable = !connected && selected === "cable";
+    floor.material.uniforms.uConnected.value = connected;
+    floor.material.uniforms.uCable.value = showCable;
+    connections.visible = connected;
+    for (const [index,unit] of switches.entries()) {
+      unit.visible = connected || selected === ["first","second"][index];
+      if (connected) unit.position.copy(locations[index]);
+      else unit.position.set(0,0,0);
+    }
+    if (showCable && !coils.has(length)) {
+      const coil = articleModels.RSM10PDAC1.create(length);
+      batchArticleMeshes(coil);
+      coils.set(length,coil);
+      scene.add(coil);
+    }
+    for (const [sku,coil] of coils) coil.visible = showCable && sku === length;
+    return showCable ? coils.get(length).userData.detailTarget : null;
+  }
+
+  function resize(width,height) {
+    renderer.setPixelRatio(pixelRatio(width,height,1.6,1550000));
+    renderer.setSize(width,height,false);
+    const count = samples(renderer);
+    if (target.samples !== count) { target.dispose(); target.samples = count; }
+    target.setSize(canvas.width,canvas.height);
+    camera.aspect = width/height;
+    film.uniforms.uSize.value.set(canvas.width,canvas.height);
+    film.uniforms.uMobile.value = Number(mobileGraphics.matches);
+  }
+
+  function render(pose,time,frameWidth,centerX,centerY) {
+    const distance = cameraMove(camera,pose,time,pose.aperture > 0,pose.roll);
+    camera.fov = 2*Math.atan(frameWidth/(2*distance*camera.aspect))*180/Math.PI;
+    camera.setViewOffset(canvas.width,canvas.height,canvas.width*(.5-centerX),canvas.height*(.5-centerY),canvas.width,canvas.height);
+    key.position.x = -.29 + Math.sin(time*.49)*.16;
+    key.target.position.copy(pose.target);
+    floor.material.uniforms.uTime.value = time;
+    film.uniforms.uTime.value = time;
+    film.uniforms.uFocus.value = distance;
+    film.uniforms.uAperture.value = pose.aperture;
+    renderer.setRenderTarget(target);
+    renderer.render(scene,camera);
+    renderer.setRenderTarget(null);
+    renderer.render(film.scene,screen);
+  }
+
+  return { show, select, resize, render, camera,
+    anchors: [...locations.map(location => location.clone().add(new Vector3(.045,.054,.03))),new Vector3(.274,.014,.235)],
+  };
+}
+
+function viewPose(shot,selected,detailTarget) {
+  function frame(target,offset,width,height,roll,aperture=0) {
+    const point = new Vector3(...target);
+    return { target: point, position: new Vector3(...offset).add(point), width, height, roll, aperture };
+  }
+  if (shot === "wide") return frame([.016,.018,.102],[.48,.93,1.45],.77,.56,0);
+  if (shot === "ports") return frame([.177,.018,.169],[.34,.32,.72],.37,.275,-.05,.34);
+  if (selected === "cable") {
+    return shot === "detail"
+      ? frame(detailTarget,[.16,.31,.13],.103,.094,-.20,.44)
+      : frame([0,.015,-.015],[.075,.37,.31],.31,.255,-.16);
+  }
+  if (shot === "detail") return frame([-.165,.023,.102],[-.090,.047,.245],.135,.098,-.095,.56);
+  return selected === "first"
+    ? frame([0,.024,.021],[.325,.206,.705],.54,.272,.085)
+    : frame([0,.024,.020],[-.37,.24,.68],.54,.295,-.055);
+}
+
+export function mountKitScene(createEnvironment,reducedMotion,forceMotion,postProcess) {
   const builder = document.querySelector("#kit-builder");
-  const caption = stage.querySelector(".kit-scene-caption");
-  const { first, second, cable } = form.elements;
-  const target = new Vector3();
+  const stage = builder.querySelector(".kit-stage");
+  const canvas = stage.querySelector("canvas");
+  const controls = builder.querySelector(".kit-views");
+  const labels = stage.querySelector(".kit-unit-labels");
+  const { first, second, cable } = builder.querySelector("form").elements;
+  const desktop = matchMedia("(min-width: 791px)");
   const projected = new Vector3();
-  let studio, visible, requested, dirty = true, suspended = false;
-  let shot = "wide", previous = 0, elapsed = 0;
-  const pose = { ...views.wide, target: views.wide.target.clone() };
+  let studio, desired, pose, transition, requested;
+  let previous = 0, elapsed = 0;
+  let visible = false, suspended = false, dirty = true;
 
   function schedule() {
     if (studio && visible && !suspended && pageSceneActive() && !requested) requested = requestAnimationFrame(draw);
   }
 
+  function update() {
+    if (!studio) return;
+    const { selected,shot } = builder.dataset;
+    studio.select(first.value,second.value,cable.value);
+    const detailTarget = studio.show(selected,shot);
+    const next = viewPose(shot,selected,detailTarget);
+    const family = ["wide","ports"].includes(shot) ? "pair" : selected === "cable" ? "coil" : "switch";
+    next.family = family;
+    if (pose && pose.family === family) {
+      transition = { start: elapsed, from: pose };
+    } else {
+      transition = null;
+      if (pose && (forceMotion || !reducedMotion.matches)) {
+        const from = { ...next, width: next.width*1.15, roll: next.roll-.08 };
+        transition = { start: elapsed, from };
+      }
+    }
+    desired = next;
+    schedule();
+  }
+
   function draw(now) {
     requested = 0;
     if (!visible || suspended || !pageSceneActive()) { previous = 0; return; }
-    const { renderer, scene, camera, key } = studio;
     if (!dirty && previous && now-previous < frameInterval()) { schedule(); return; }
-    const delta = previous ? Math.min((now - previous) / 1000, .10) : 1 / 60;
-    previous = now;
     const width = stage.clientWidth, height = stage.clientHeight;
     if (!width || !height) return;
-    if (dirty) {
-      renderer.setPixelRatio(pixelRatio(width, height, 1.7, 1400000));
-      renderer.setSize(width, height, false);
-      dirty = false;
-    }
+    if (dirty) { studio.resize(width,height); dirty = false; }
     const motion = forceMotion || !reducedMotion.matches;
-    const desired = views[shot];
-    const ease = motion ? 1-Math.exp(-7*delta) : 1;
-    pose.target.lerp(desired.target,ease);
-    for (const name of ["width","height","azimuth","elevation"]) pose[name] += (desired[name]-pose[name])*ease;
-    const moving = pose.target.distanceTo(desired.target) > .0005 || Math.abs(pose.width-desired.width) > .0005;
-    if (!moving) {
-      pose.target.copy(desired.target);
-      for (const name of ["width","height","azimuth","elevation"]) pose[name] = desired[name];
-    }
-    const ratio = width / height;
-    const portrait = Math.max(0, Math.min(1, (1.18 - ratio) / .32));
-    const extent = Math.max(pose.width * (1 + portrait * .095) / ratio, pose.height);
-    if (motion) elapsed += delta;
-    const azimuth = pose.azimuth + (motion ? Math.sin(elapsed * .34) * .045 : 0);
-    const elevation = pose.elevation + portrait * .10;
-    target.copy(pose.target);
-    camera.position.set(Math.cos(elevation) * Math.sin(azimuth), Math.sin(elevation),
-      Math.cos(elevation) * Math.cos(azimuth)).add(target);
-    camera.lookAt(target);
-    camera.left = -extent * ratio / 2;
-    camera.right = -camera.left;
-    camera.top = extent / 2;
-    camera.bottom = -camera.top;
-    camera.updateProjectionMatrix();
-    key.position.x = -.37 + (motion ? .18 * Math.sin(elapsed * .61) : 0);
-    renderer.render(scene, camera);
-    for (const [index, anchor] of studio.labelAnchors.entries()) {
-      projected.copy(anchor).project(camera);
-      const labelSize = width <= 790 ? 40 : 36;
-      const x = (projected.x + 1) * width / 2 - labelSize/2;
-      const y = (1 - projected.y) * height / 2 - labelSize/2;
-      const label = labels.children[index];
-      label.hidden = projected.x < -.90 || projected.x > .90 || projected.y < -.76 || projected.y > .76 || (shot !== "wide" && shot !== ["first","second","cable"][index]);
-      if (!label.hidden) {
-        label.style.transform = `translate(${x}px, ${Math.min(y,height-72)}px)`;
+    if (motion && previous) elapsed += Math.min(.09,(now-previous)/1000);
+    previous = now;
+    pose = { ...desired };
+    if (transition && motion) {
+      const progress = Math.min(1,(elapsed-transition.start)/.70);
+      const ease = 1-Math.pow(1-progress,3);
+      pose.target = transition.from.target.clone().lerp(desired.target,ease);
+      pose.position = transition.from.position.clone().lerp(desired.position,ease);
+      for (const key of ["width","height","roll","aperture"]) {
+        pose[key] = transition.from[key]+(desired[key]-transition.from[key])*ease;
+      }
+      if (progress === 1) transition = null;
+    } else transition = null;
+    const compact = !desktop.matches;
+    const aspect = width/height;
+    const region = compact ? .96 : Math.min(.63, .72-139/width);
+    const frameWidth = Math.max(pose.width/region,pose.height*aspect/(compact ? .64 : .74));
+    const centerX = compact ? .50 : 1 - region/2 - .022;
+    studio.render(pose,motion ? elapsed : 0,frameWidth,centerX,.565);
+    const overview = builder.dataset.shot === "wide";
+    labels.hidden = !overview;
+    if (overview) {
+      for (const [index,anchor] of studio.anchors.entries()) {
+        projected.copy(anchor).project(studio.camera);
+        const x = (projected.x+1)*width/2;
+        const y = (1-projected.y)*height/2;
+        const label = labels.children[index];
+        label.hidden = x < 20 || x > width-20 || y < 20 || y > height-25;
+        label.style.transform = `translate(${x-22}px,${y-22}px)`;
       }
     }
     if (canvas.hidden) {
       canvas.hidden = false;
       controls.hidden = false;
-      labels.hidden = false;
       stage.dataset.live = "ready";
     }
-    if (motion || moving) schedule();
+    if (motion) schedule();
   }
 
-  function select() {
-    studio?.select(first.value, second.value, cable.value);
-    previous = 0;
-    schedule();
+  function fallback() {
+    canvas.hidden = true;
+    labels.hidden = controls.hidden = true;
+    stage.dataset.live = "diagram";
   }
 
   observeScene(stage, nextVisible => {
@@ -241,12 +368,11 @@ export function mountKitScene(createEnvironment, reducedMotion, forceMotion) {
     previous = 0;
     if (visible && !studio && !stage.dataset.live) {
       try {
-        studio = createKit(canvas, createEnvironment);
-        studio.focus(shot);
-        select();
+        studio = createKit(canvas,createEnvironment,postProcess);
+        update();
       } catch (error) {
-        stage.dataset.live = "diagram";
-        console.warn("Схема подключения MES2300-24P", error.message);
+        fallback();
+        console.warn("Схема подключения MES2300-24P",error.message);
       }
     }
     schedule();
@@ -256,30 +382,11 @@ export function mountKitScene(createEnvironment, reducedMotion, forceMotion) {
   watchModal(() => { previous = 0; schedule(); });
   document.addEventListener("visibilitychange", () => { previous = 0; schedule(); });
   reducedMotion.addEventListener("change", schedule);
-  form.addEventListener("change", select);
-  function chooseView(view) {
-    if (!views[view]) return;
-    shot = view;
-    stage.dataset.view = view;
-    studio?.focus(view);
-    for (const option of controls.children) option.setAttribute("aria-pressed", String(option.dataset.kitShot === view));
-    caption.textContent = view === "first" ? "Коммутатор 1 · питание" : view === "second" ? "Коммутатор 2 · питание" : view === "cable" ? "Кабель DAC · длина" : view === "ports" ? "Порты XG1" : "";
-    previous = 0;
-    schedule();
-  }
-  stage.dataset.view = shot;
-  controls.addEventListener("click", event => {
-    const button = event.target.closest("[data-kit-shot]");
-    if (button) chooseView(button.dataset.kitShot);
-  });
-  builder.addEventListener("kitfocus", event => chooseView(event.detail));
+  builder.addEventListener("kitfocus", update);
   canvas.addEventListener("webglcontextlost", event => {
     event.preventDefault();
     suspended = true;
-    canvas.hidden = true;
-    controls.hidden = true;
-    labels.hidden = true;
-    stage.dataset.live = "diagram";
+    fallback();
   });
-  canvas.addEventListener("webglcontextrestored", () => { suspended = false; dirty = true; schedule(); });
+  canvas.addEventListener("webglcontextrestored", () => { suspended = false; dirty = true; update(); });
 }

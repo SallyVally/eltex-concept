@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="worksheet.css">
   <link rel="stylesheet" href="cover.css?v=9">
   <link rel="stylesheet" href="product.css?v=3">
-  <link rel="stylesheet" href="kit.css?v=2">
+  <link rel="stylesheet" href="kit.css?v=3">
   <link rel="stylesheet" href="request.css?v=2">
   <script defer src="source-catalog.js"></script>
   <script defer src="catalog.js?v=2"></script>
@@ -23,11 +23,11 @@
   <script defer src="vendor/export-xlsx.js"></script>
   <script defer src="app.js?v=3"></script>
   <script defer src="revision.js"></script>
-  <script defer src="kit.js?v=3"></script>
+  <script defer src="kit.js?v=4"></script>
   <script defer src="request-data.js?v=2"></script>
   <script defer src="request.js?v=4"></script>
   <script defer src="ribbon.js?v=7"></script>
-  <script defer src="product.bundle.js?v=7"></script>
+  <script defer src="product.bundle.js?v=8"></script>
 </head>
 <body id="top">
   <a class="skip" href="#specification">К проверке спецификации</a>
@@ -359,75 +359,84 @@
     <section class="frame connection-kit" id="kit" aria-labelledby="kit-title" tabindex="-1">
       <header class="kit-heading">
         <h2 id="kit-title">Комплект подключения</h2>
-        <p>Два MES2300-24P и один медный кабель для прямого соединения по SFP+.</p>
+        <p>Выберите питание для каждого коммутатора и длину кабеля SFP+ DAC.</p>
       </header>
       <div class="kit-layout" id="kit-builder">
-        <figure class="kit-figure">
-          <div class="kit-stage">
-            <canvas id="kit-canvas" aria-hidden="true" hidden></canvas>
-            <div class="kit-diagram" aria-hidden="true">
-              <span>MES2300-24P <b>XG1</b></span><i></i><span>MES2300-24P <b>XG1</b></span>
-            </div>
-            <div class="kit-stage-heading"><p>SFP+ DAC</p><span class="kit-speed">10 <small>Гбит/с</small></span></div>
-            <div class="kit-unit-labels" hidden>
-              <button type="button" data-kit-focus="first" aria-label="Выбрать коммутатор 1">1</button>
-              <button type="button" data-kit-focus="second" aria-label="Выбрать коммутатор 2">2</button>
-              <button type="button" data-kit-focus="cable" aria-label="Выбрать кабель">↔</button>
-            </div>
-            <div class="kit-views" role="group" aria-label="Ракурс подключения" hidden>
-              <button type="button" data-kit-shot="wide" aria-pressed="true">Общий план</button>
-              <button type="button" data-kit-shot="ports" aria-pressed="false">Разъёмы</button>
-            </div>
-            <div class="kit-scene-caption" aria-live="polite"></div>
-          </div>
-          <div class="kit-slots" role="group" aria-label="Выбрать позицию комплекта">
-            <button type="button" data-kit-focus="first" aria-pressed="true">
-              <span class="kit-slot-top">Коммутатор 1 <b>01</b></span>
-              <span class="kit-slot-photo" data-photo="MES2300-24P_AC"></span>
-              <strong>220 В AC</strong><small>Нужно добавить</small>
-            </button>
-            <button type="button" data-kit-focus="second" aria-pressed="false">
-              <span class="kit-slot-top">Коммутатор 2 <b>02</b></span>
-              <span class="kit-slot-photo" data-photo="MES2300-24P_AC"></span>
-              <strong>220 В AC</strong><small>Нужно добавить</small>
-            </button>
-            <button type="button" data-kit-focus="cable" aria-pressed="false">
-              <span class="kit-slot-top">Кабель DAC <b>03</b></span>
-              <span class="kit-slot-photo" data-photo="RSM10PDAC1"></span>
-              <strong>1 м</strong><small>Нужно добавить</small>
-            </button>
-          </div>
-          <figcaption>Порты XG1, прямое соединение SFP+. Длина на схеме условная.</figcaption>
-        </figure>
         <form class="kit-order" id="kit-order" tabindex="-1">
-          <div class="kit-edit-head">
-            <p id="kit-selected-label">Коммутатор 1</p>
-            <span id="kit-selected-index">01 / 03</span>
+          <div class="kit-studio">
+            <div class="kit-wheel" id="kit-wheel">
+              <div class="kit-slots" role="group" aria-label="Выбрать позицию комплекта">
+                <button type="button" data-kit-focus="first" aria-pressed="true">
+                  <span class="kit-slot-icon" aria-hidden="true"></span>
+                  <span class="kit-slot-top">Коммутатор 1</span>
+                  <strong>220 В AC</strong><small>Нужно добавить</small>
+                </button>
+                <button type="button" data-kit-focus="second" aria-pressed="false">
+                  <span class="kit-slot-icon" aria-hidden="true"></span>
+                  <span class="kit-slot-top">Коммутатор 2</span>
+                  <strong>220 В AC</strong><small>Нужно добавить</small>
+                </button>
+                <button type="button" data-kit-focus="cable" aria-pressed="false">
+                  <span class="kit-slot-icon" aria-hidden="true"></span>
+                  <span class="kit-slot-top">Кабель DAC</span>
+                  <strong>1 м</strong><small>Нужно добавить</small>
+                </button>
+              </div>
+              <button type="button" class="kit-hub" data-kit-shot="wide" aria-pressed="false" aria-describedby="kit-drag-hint">
+                <span aria-hidden="true"></span>Общий план
+              </button>
+              <p id="kit-drag-hint">Нажмите на сектор или потяните от центра</p>
+            </div>
+            <figure class="kit-figure">
+              <div class="kit-stage" data-view="item">
+                <canvas id="kit-canvas" aria-hidden="true" hidden></canvas>
+                <div class="kit-diagram" aria-hidden="true">
+                  <div class="kit-preview" data-photo="MES2300-24P_AC"></div>
+                  <span>XG1 &nbsp; — &nbsp; SFP+ DAC &nbsp; — &nbsp; XG1</span>
+                </div>
+                <div class="kit-unit-labels" hidden>
+                  <button type="button" data-kit-focus="first" aria-label="Выбрать коммутатор 1">1</button>
+                  <button type="button" data-kit-focus="second" aria-label="Выбрать коммутатор 2">2</button>
+                  <button type="button" data-kit-focus="cable" aria-label="Выбрать кабель">↔</button>
+                </div>
+              </div>
+              <figcaption class="kit-readout">
+                <p class="kit-scene-caption" aria-live="polite"></p>
+                <h3 id="kit-selected-name" tabindex="-1">MES2300-24P</h3>
+                <p id="kit-specs"></p>
+              </figcaption>
+              <div class="kit-views" role="group" aria-label="Ракурс подключения" hidden>
+                <button type="button" data-kit-shot="item" aria-pressed="true">Модель</button>
+                <button type="button" data-kit-shot="detail" aria-pressed="false">Питание</button>
+                <button type="button" data-kit-shot="ports" aria-pressed="false">Разъёмы</button>
+              </div>
+            </figure>
+            <div class="kit-edit-panel">
+              <p class="kit-edit-description" id="kit-selected-description">Питание</p>
+              <select hidden name="first" id="kit-first" aria-label="Коммутатор 1"><option value="AC">220 В AC</option><option value="DC">48 В DC</option></select>
+              <select hidden name="second" id="kit-second" aria-label="Коммутатор 2"><option value="AC">220 В AC</option><option value="DC">48 В DC</option></select>
+              <select hidden name="cable" id="kit-cable" aria-label="Кабель DAC"><option value="RSM10PDAC1">1 м</option><option value="RSM10PDAC2">2 м</option></select>
+              <div class="kit-variants" id="kit-variants" role="group" aria-label="Исполнение выбранной позиции"></div>
+              <div class="kit-inventory" role="group" aria-label="Что уже есть на объекте">
+                <label data-kit-inventory="first"><input type="checkbox" name="installedFirst"> Коммутатор 1 уже есть</label>
+                <label data-kit-inventory="second" hidden><input type="checkbox" name="installedSecond"> Коммутатор 2 уже есть</label>
+                <label data-kit-inventory="cable" hidden><input type="checkbox" name="installedCable"> Кабель уже есть</label>
+              </div>
+            </div>
           </div>
-          <h3 id="kit-selected-name" tabindex="-1">MES2300-24P</h3>
-          <p class="kit-edit-description" id="kit-selected-description">Выберите исполнение по питанию.</p>
-          <select hidden name="first" id="kit-first" aria-label="Коммутатор 1"><option value="AC">220 В AC</option><option value="DC">48 В DC</option></select>
-          <select hidden name="second" id="kit-second" aria-label="Коммутатор 2"><option value="AC">220 В AC</option><option value="DC">48 В DC</option></select>
-          <select hidden name="cable" id="kit-cable" aria-label="Кабель DAC"><option value="RSM10PDAC1">1 м</option><option value="RSM10PDAC2">2 м</option></select>
-          <div class="kit-variants" id="kit-variants" role="group" aria-label="Исполнение выбранной позиции"></div>
-          <div class="kit-inventory" role="group" aria-label="Что уже есть на объекте">
-            <label data-kit-inventory="first"><input type="checkbox" name="installedFirst"> Коммутатор 1 уже есть</label>
-            <label data-kit-inventory="second" hidden><input type="checkbox" name="installedSecond"> Коммутатор 2 уже есть</label>
-            <label data-kit-inventory="cable" hidden><input type="checkbox" name="installedCable"> Кабель уже есть</label>
-          </div>
-          <div class="kit-edit-nav">
-            <button class="text-button" type="button" data-kit-prev hidden>← Предыдущая</button>
-            <button class="text-button" type="button" data-kit-next>Следующая позиция →</button>
-          </div>
-          <details class="kit-composition" open>
-            <summary><span>Состав комплекта</span><small id="kit-part-count">3 шт.</small></summary>
-            <ul class="kit-parts" aria-label="Состав комплекта" id="kit-parts"></ul>
-          </details>
-          <p class="kit-summary" id="kit-summary" role="status"></p>
-          <p class="kit-note">Уточните совместимость с вашей ревизией и версией ПО при запросе цены. <a href="https://eltexcm.ru/cases/osnashhenie-kommutacionnym-oborudovaniem-logisticheskogo-centra-etm-v-ekb.html" target="_blank" rel="noopener">Кейс с этими моделями&nbsp;↗</a></p>
-          <div class="kit-actions">
-            <button type="submit" class="button button-dark" id="kit-add">Добавить недостающее <span aria-hidden="true">↗</span></button>
-            <a class="text-button" href="#sheet-title" id="kit-sheet" hidden>К ведомости <span aria-hidden="true">↑</span></a>
+          <div class="kit-output">
+            <details class="kit-composition" open>
+              <summary><span>Состав комплекта</span><small id="kit-part-count">3 шт.</small></summary>
+              <div class="kit-list">
+                <ul class="kit-parts" aria-label="Состав комплекта" id="kit-parts"></ul>
+                <p class="kit-note">Уточните совместимость с вашей ревизией и версией ПО при запросе цены. <a href="https://eltexcm.ru/cases/osnashhenie-kommutacionnym-oborudovaniem-logisticheskogo-centra-etm-v-ekb.html" target="_blank" rel="noopener">Кейс с этими моделями&nbsp;↗</a></p>
+              </div>
+            </details>
+            <p class="kit-summary" id="kit-summary" role="status"></p>
+            <div class="kit-actions">
+              <a class="text-button" href="#sheet-title" id="kit-sheet" hidden>К ведомости <span aria-hidden="true">↑</span></a>
+              <button type="submit" class="button button-dark" id="kit-add">Добавить недостающее <span aria-hidden="true">↗</span></button>
+            </div>
           </div>
         </form>
       </div>

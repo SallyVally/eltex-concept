@@ -228,17 +228,17 @@ function accessPoint() {
   return group;
 }
 
-function dacCable() {
+function dacCable(sku = "RSM10PDAC1") {
   const group = new Group();
   const jacket = plastic("#202124", .36);
   const binding = plastic("#262729", .55);
   const points = [];
-  const turns = 2.65;
+  const turns = sku === "RSM10PDAC2" ? 4.65 : 2.65;
   for (let i = 0; i <= 220; i++) {
     const t = i/220;
     const angle = -.83 + t * turns * Math.PI * 2;
     const r = .078 + .0055*t;
-    points.push(v(Math.cos(angle)*r, .007 + .013*t, Math.sin(angle)*r));
+    points.push(v(Math.cos(angle)*r, .007 + (turns - .65)*.0065*t, Math.sin(angle)*r));
   }
   const first = points[0], last = points.at(-1);
   const a = points[1].clone().sub(first).normalize();
@@ -248,7 +248,7 @@ function dacCable() {
   const curve = new CatmullRomCurve3([start,first.clone().addScaledVector(a,-.014),...points,last.clone().addScaledVector(b,.014),end]);
   mesh(group, new TubeGeometry(curve,mobileGraphics.matches ? 180 : 280,.00315,mobileGraphics.matches ? 10 : 12,false), jacket);
   for (const [pos, tangent] of [[start,a.clone().negate()],[end,b]]) {
-    const connector = transceiver("RSM10PDAC1",false);
+    const connector = transceiver(sku,false);
     connector.rotation.y = Math.atan2(tangent.x,tangent.z);
     connector.position.copy(pos).addScaledVector(tangent,.028);
     group.add(connector);
@@ -262,8 +262,9 @@ function dacCable() {
     }
   }
   for (const z of [-.080,.080]) {
-    box(group,binding,0,.013,z,.004,.021,.015,.0018);
-    box(group,binding,0,.025,z,.008,.003,.006,.0007);
+    const lift = (turns - 2.65)*.0065;
+    box(group,binding,0,.013 + lift/2,z,.004,.021 + lift,.015,.0018);
+    box(group,binding,0,.025 + lift,z,.008,.003,.006,.0007);
   }
   group.userData.detailTarget = start.clone().addScaledVector(a,-.043).toArray();
   group.userData.contactTarget = start.clone().addScaledVector(a,-.061).toArray();

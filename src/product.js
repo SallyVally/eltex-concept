@@ -57,7 +57,7 @@ function studioReflection(renderer) {
   return reflection.texture;
 }
 
-mountKitScene(studioReflection, reducedMotion, fullMotion);
+mountKitScene(studioReflection, reducedMotion, fullMotion, postProcess);
 mountConnectionCover(studioReflection, reducedMotion, fullMotion);
 mountArticleStudio(studioReflection, postProcess, reducedMotion, fullMotion);
 
