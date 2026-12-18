@@ -197,7 +197,7 @@
 .kit-variant[aria-pressed=true] i { position: absolute; top: 12px; right: 12px; width: 6px; height: 11px; border: solid var(--blue); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .kit-variant:hover { border-color: white; }
 .kit-order .kit-inventory label { display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 44px; color: #e7e7e7; font-size: 14px; cursor: pointer; }
-.kit-order .kit-inventory input { width: 17px; height: 17px; margin: 0; accent-color: var(--blue); }
+.kit-order .kit-inventory input { min-width: 17px; min-height: 17px; flex: none; margin: 0; accent-color: var(--blue); }
 .kit-figure { pointer-events: none; margin: 0; grid-area: 1 / 2 / 3 / 3; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
 .kit-stage { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 #kit-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -322,6 +322,21 @@
   .kit-stage[data-view=detail] ~ .kit-readout #kit-specs, .kit-stage[data-view=ports] ~ .kit-readout #kit-specs { display: none; }
   .kit-variant { min-height: 57px; padding-block: 6px; }
   .kit-order .kit-inventory { margin-top: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kit-slots button:is([data-aim], [aria-pressed=true]) .kit-slot-top,
+  .kit-variant[aria-pressed=true] .kit-variant-copy {
+    animation: kit-snap .17s ease-out;
+  }
+  .kit-wheel[data-dragging] .kit-slots button { transition-duration: .06s; }
+  .kit-hub::before { transition: transform .24s cubic-bezier(.2,.8,.32,1.15); }
+  .kit-hub { transition: scale .12s ease-out; }
+  .kit-hub:active { scale: .96; }
+}
+@keyframes kit-snap {
+  0% { transform: scale(.94); }
+  64% { transform: scale(1.025); }
+  100% { transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .kit-slots button, .kit-slots button::before, .kit-views button::after, .kit-hub::before { transition: none; }

@@ -24,6 +24,17 @@
   const preview = builder.querySelector(".kit-preview");
   const bearings = { first: -60, second: 60, cable: 180 };
   let bearing = bearings.first;
+  let lastPulse = -Infinity;
+
+  function pulse(event, duration) {
+    if (!event.isTrusted || event.pointerType === "mouse" || !navigator.maxTouchPoints ||
+        typeof navigator.vibrate !== "function" || document.hidden || navigator.userActivation?.hasBeenActive === false) return;
+    const now = performance.now();
+    if (now - lastPulse < 65) return;
+    try {
+      if (navigator.vibrate(duration)) lastPulse = now;
+    } catch {}
+  }
 
   function pointTo(angle) {
     bearing += ((angle - bearing) % 360 + 540) % 360 - 180;
@@ -144,6 +155,7 @@
 
   form.addEventListener("change", event => {
     refreshKit();
+    if (event.target.matches(".kit-inventory input")) pulse(event, 12);
     if (event.target === form) setView("wide");
     else if (event.target === cable || event.target === form.elements[selected]) setView(builder.dataset.shot);
   });
@@ -179,6 +191,10 @@
     const distance = Math.hypot(dx, dy);
     if (distance < gesture.radius * .29 || distance > gesture.radius * 1.28) return null;
     const angle = Math.atan2(dx, -dy) * 180 / Math.PI;
+    if (gesture.aim) {
+      const offset = (angle - bearings[gesture.aim.dataset.kitFocus] + 540) % 360 - 180;
+      if (Math.abs(offset) < 64) return gesture.aim;
+    }
     if (Math.abs(angle) >= 120) return slots.children[2];
     return slots.children[angle < 0 ? 0 : 1];
   }
@@ -187,10 +203,12 @@
     if (!event.isPrimary || event.button !== 0 || gesture) return;
     const rect = wheel.getBoundingClientRect();
     gesture = {
+      started: performance.now(),
       pointerId: event.pointerId,
       x: rect.left + rect.width / 2,
       y: rect.top + rect.height / 2,
       radius: rect.width / 2,
+      aim: null,
     };
     suppressClick = false;
     hub.setPointerCapture(event.pointerId);
@@ -203,13 +221,23 @@
       wheel.setAttribute("data-dragging", "");
       pointTo(Math.atan2(event.clientX - gesture.x, gesture.y - event.clientY) * 180 / Math.PI);
     }
-    for (const slot of slots.children) slot.toggleAttribute("data-aim", slot === aim);
+    if (gesture.aim !== aim) {
+      gesture.aim?.removeAttribute("data-aim");
+      gesture.aim = aim;
+      if (aim) {
+        aim.setAttribute("data-aim", "");
+        pulse(event, 8);
+      }
+    }
   });
   hub.addEventListener("pointerup", event => {
     if (gesture?.pointerId !== event.pointerId) return;
     const aim = aimedSlot(event);
     suppressClick = Boolean(gesture.moved || aim || Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y) > gesture.radius*.29);
-    if (aim) focusPosition(aim.dataset.kitFocus);
+    if (aim) {
+      if (aim !== gesture.aim || lastPulse < gesture.started) pulse(event, 12);
+      focusPosition(aim.dataset.kitFocus);
+    }
     clearGesture();
   });
   hub.addEventListener("lostpointercapture", clearGesture);
@@ -223,11 +251,14 @@
     const button = event.target.closest("button");
     if (!button) return;
     if (button.dataset.kitFocus) {
+      if (selected !== button.dataset.kitFocus || stage.dataset.view !== "item") pulse(event, 14);
       focusPosition(button.dataset.kitFocus);
     } else if (button.dataset.kitShot) {
+      if (stage.dataset.view !== button.dataset.kitShot) pulse(event, 8);
       setView(button.dataset.kitShot);
     } else if (button.dataset.kitValue) {
       const field = form.elements[selected];
+      if (field.value !== button.dataset.kitValue) pulse(event, 14);
       field.value = button.dataset.kitValue;
       builder.dataset.shot = selected === "cable" || stage.dataset.live !== "ready" ? "item" : "detail";
       field.dispatchEvent(new Event("change", { bubbles: true }));
@@ -255,6 +286,7 @@
     const context = ["Задача: соединить два MES2300-24P через SFP+ DAC", ...inventory,
       "Подтвердите поддержку DAC обеими ревизиями и версиями ПО."].join("\n");
     addWorksheetParts(missing.map(({ item, needed }) => [item.sku, needed]), "Комплект подключения MES2300-24P", context);
+    pulse(event, 22);
   });
   function useSheetKit() {
     const counts = catalogWorksheetItems();
