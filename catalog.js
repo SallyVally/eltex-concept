@@ -73,7 +73,7 @@ for (const [base, options] of revisions) {
 const projectItems = [
   ["MES2300-24P_AC", 4], ["MES2300-48P", 12], ["PM950-220/56", 24],
   ["RSM10PDAC1", 8], ["RSM10PDAC2", 2], ["WEP-30L", 86],
-  ["WOP-30LS", 10], ["WLC", 96], ["Airtune", 96],
+  ["WOP-30LS", 12], ["WLC", 96], ["Airtune", 96],
 ];
 
 const featuredItems = [

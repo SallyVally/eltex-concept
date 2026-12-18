@@ -27,7 +27,7 @@
   }
   const inCatalog = value => productCatalog.get(value.trim()) ?? indexed.get(modelKey(value));
   const href = (url, label) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${label} <span aria-hidden="true">↗</span></a>`;
-  const specialistLink = (mode, label) => `<a class="text-button" href="#request-workbench" data-request-mode="${mode}" data-request-sku="${escapeHtml(activeArticle.sku)}">${label} <span aria-hidden="true">↘</span></a>`;
+  const specialistLink = (mode, label) => `<a class="text-button" href="#${mode === "replace" ? "replace" : "request-workbench"}" data-request-mode="${mode}" data-request-sku="${escapeHtml(activeArticle.sku)}">${label} <span aria-hidden="true">↘</span></a>`;
   let articleSource;
 
   function showArticle(product, source) {
@@ -197,7 +197,7 @@
     "Оптика и PON": [["area", "Длина трасс", "Самая длинная ветка"], ["clients", "Количество абонентов", "Действующих и новых"]],
   };
 
-  const modelExamples = ["MES2300-24P_AC", "WEP-30L"];
+  const modelExamples = ["WEP-30L", "MES2300-24P_AC", "ESR-21", "RSM10W24L20"];
 
   function renderSuggestions(input, all = false) {
     const container = input.closest(".request-model").querySelector(".request-suggestions");
@@ -225,7 +225,7 @@
     }
     container.innerHTML = matches.length ? `
       <p class="request-suggestion-title">${selected && !all ? "Выбранная модель" : !value && activeMode === "replace" && input.name === "second" ? "Из той же категории" : "В каталоге"}</p>
-      <div class="request-model-list">${matches.map(product => `<button type="button" class="request-model-option" data-request-model="${escapeHtml(product.sku)}" aria-pressed="${product.sku === selected?.sku}">
+      <div class="request-model-list"${!value && input.name === "first" ? " data-examples" : ""}>${matches.map(product => `<button type="button" class="request-model-option" data-request-model="${escapeHtml(product.sku)}" aria-pressed="${product.sku === selected?.sku}">
         ${photographedProducts.has(product.sku) ? `<span class="request-model-image" data-photo="${escapeHtml(product.sku)}" aria-hidden="true"></span>` : ""}
         <span class="request-model-info"><strong>${escapeHtml(product.sku)}</strong><small>${escapeHtml(product.title)}${product.power ? ` · ${escapeHtml(product.power)}` : ""}</small></span>
         <span class="request-model-tick" aria-hidden="true">${product.sku === selected?.sku ? "✓" : "+"}</span>
@@ -331,7 +331,6 @@
       }
     }
     if (sku && form.elements.first) form.elements.first.value = sku;
-    for (const button of workbench.querySelectorAll("button[data-request-mode]")) button.setAttribute("aria-pressed", String(button.dataset.requestMode === mode));
     syncFields();
     if (changed && mode === "project") {
       for (const [name, value] of lastDraftByKind.get(mode) ?? []) {
@@ -487,8 +486,8 @@
       <div class="request-actions">
         ${ready ? '<button class="button button-dark" type="button" data-add-request-parts>Добавить недостающее <span aria-hidden="true">↗</span></button>' : ""}
         <button class="${ready ? "button button-outline" : "button button-dark"}" type="button" data-quote-assessment>В черновик запроса <span aria-hidden="true">↗</span></button>
-        ${kit ? '<a class="text-button" href="#kit" data-show-kit>Посмотреть подключение в 3D ↘</a>' : ""}
-        ${parts.some(part => part.pending) ? '<a class="text-button" href="#sheet-title">Уточнить в ведомости ↑</a>' : ""}
+        ${kit ? '<a class="text-button" href="#kit" data-show-kit>Посмотреть подключение в 3D ↗</a>' : ""}
+        ${parts.some(part => part.pending) ? '<a class="text-button" href="#sheet-title">Уточнить в ведомости ↓</a>' : ""}
       </div>`;
     form.hidden = true;
     result.hidden = false;
@@ -541,6 +540,7 @@
       const product = productCatalog.get(control.dataset.article ?? productOptions.elements.sku.value);
       if (product) { event.preventDefault(); showArticle(product, control); }
     } else if (control.dataset.requestMode) {
+      if (control.matches(".selector-modes button")) return;
       const fromCard = article.open;
       if (fromCard) article.close();
       setMode(control.dataset.requestMode, control.dataset.requestSku);
@@ -690,6 +690,9 @@
     if (assessment) showAssessment();
   }
   document.addEventListener("worksheetchange", syncWorksheet);
+  workbench.addEventListener("selecttask", event => {
+    if (activeMode !== event.detail) setMode(event.detail);
+  });
   setMode("connect");
   syncWorksheet();
 }

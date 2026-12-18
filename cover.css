@@ -247,21 +247,6 @@ html { scroll-padding-top: 81px; }
 }
 .cover-check:hover { background: #152c92; }
 .cover-check span { font-size: 20px; font-weight: 450; line-height: 1; }
-.specification-catalog {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  font-size: 15px;
-  font-weight: 550;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
-}
-.specification-catalog { display: inline-block; line-height: 44px; }
-.specification-catalog span { margin-left: 4px; }
-.specification-catalog:hover { color: var(--blue); }
-
 .specification { padding-block: clamp(33px, 6.5vw, 96px) clamp(36px, 5.5vw, 84px); }
 .specification-heading {
   display: flex;
@@ -291,16 +276,6 @@ html { scroll-padding-top: 81px; }
   mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
   opacity: var(--handoff-glow, 0);
 }
-.catalog-featured {
-  display: inline-flex;
-  gap: 10px;
-  align-items: center;
-  min-height: 44px;
-  font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-.catalog-featured:hover { color: var(--blue); }
 .catalog-controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 32%);
@@ -385,16 +360,6 @@ html { scroll-padding-top: 81px; }
 .catalog-add .button { min-height: 44px; }
 .catalog .more { margin-top: 5px; }
 .product-datasheet { margin-top: 16px; }
-.projects-section { padding-block: clamp(35px, 5vw, 74px) clamp(36px, 6vw, 86px); }
-.projects-section .section-head { margin-bottom: clamp(18px, 2.7vw, 38px); }
-.projects-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.3vw, 36px); }
-.project { grid-template-columns: 1fr; align-content: start; margin: 0; background: #eeebe1; }
-.project img { height: auto; aspect-ratio: 16 / 9; }
-.project-body { padding: clamp(18px, 2.6vw, 40px); }
-.project h3 { margin: 0; font-size: clamp(28px, 3.2vw, 48px); font-weight: 610; line-height: 1.01; letter-spacing: -.064em; }
-.project-body > p:not(.eyebrow) { font-size: 15px; }
-.project-link { font-size: 15px; font-weight: 570; }
-
 .contact-frame { padding-block: clamp(36px, 6vw, 92px) 25px; }
 .contact-heading h2 {
   font-size: clamp(40px, 7vw, 94px);
@@ -510,7 +475,6 @@ html { scroll-padding-top: 81px; }
   .catalog-row .catalog-product-link { gap: 9px; }
   #catalog-rows:not([data-featured="true"]) .catalog-row.has-photo .catalog-product-link { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; }
   .catalog-description { font-size: 12px; }
-  .projects-list { grid-template-columns: 1fr; }
   .contact-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
   .specification-heading { flex-wrap: wrap; gap: 6px 20px; }
   .specification-heading h2 { font-size: clamp(37px, 8vw, 56px); }
@@ -578,8 +542,6 @@ html { scroll-padding-top: 81px; }
 .worksheet-actions, .revision-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 16px; }
 .worksheet-actions { width: 100%; }
 .review-heading { flex-wrap: wrap; }
-.specification-tools { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 17px; }
-.specification-tools .text-button { font-size: 15px; }
 .worksheet-actions .text-button, .revision-actions .text-button { font-size: 15px; }
 .revision { margin-top: clamp(24px, 4vw, 58px); border-block: 1px solid var(--line); }
 .revision > summary {

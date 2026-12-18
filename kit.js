@@ -42,8 +42,8 @@
     }
     const model = isCable ? cable.value : "MES2300-24P";
     heading.textContent = overview ? "SFP+ DAC" : model;
-    caption.textContent = overview ? "Прямое соединение" : position + "  /  " + labelFor(selected);
-    specs.textContent = overview ? `XG1 ↔ XG1 · ${labelFor("cable")} · Длина на схеме условная`
+    caption.textContent = overview ? "2 × MES2300-24P" : position + "  /  " + labelFor(selected);
+    specs.textContent = overview ? `XG1 ↔ XG1 · ${labelFor("cable")}`
       : isCable ? "Медный кабель  /  SFP+ ↔ SFP+" : "24 × 1G PoE+  /  4 × 10G SFP+  /  380 Вт";
     preview.dataset.photo = isCable ? "RSM10PDAC1" : skuFor(selected);
     builder.dispatchEvent(new CustomEvent("kitfocus"));
@@ -129,11 +129,15 @@
     const missing = parts.reduce((total, part) => total + part.needed, 0);
     document.querySelector("#kit-part-count").textContent = `${parts.reduce((total, part) => total + part.quantity, 0)} шт.`;
     add.disabled = needsReview || !missing;
-    sheetLink.hidden = sheet.hidden;
+    add.hidden = add.disabled;
+    sheetLink.hidden = !rows.length || !add.disabled;
+    sheetLink.firstChild.nodeValue = needsReview ? "Уточнить в ведомости " : "Перейти к ведомости ";
+    add.firstChild.nodeValue = missing === 3 ? "Добавить комплект " : "Добавить недостающее ";
     const message = needsReview ? "Сначала уточните отмеченные позиции в ведомости."
       : usingExample && missing ? "В ведомости сейчас пример. Кнопка создаст новую ведомость с комплектом."
       : missing ? `Будет добавлено ${missing} шт. в ведомость.`
-      : parts.some(part => part.installedQuantity) ? "Комплект закрыт оборудованием на объекте и позициями из ведомости."
+      : parts.every(part => part.quantity === part.installedQuantity) ? "Всё оборудование уже есть на объекте."
+      : parts.some(part => part.installedQuantity) ? "Всё учтено на объекте и в ведомости."
       : "Все позиции комплекта есть в ведомости.";
     if (summary.textContent !== message) summary.textContent = message;
   }
@@ -252,6 +256,27 @@
       "Подтвердите поддержку DAC обеими ревизиями и версиями ПО."].join("\n");
     addWorksheetParts(missing.map(({ item, needed }) => [item.sku, needed]), "Комплект подключения MES2300-24P", context);
   });
-  focusPosition("first");
-  refreshKit();
+  function useSheetKit() {
+    const counts = catalogWorksheetItems();
+    const ac = counts.get("MES2300-24P_AC")?.quantity;
+    const dc = counts.get("MES2300-24P_DC")?.quantity;
+    const devices = [first, second].filter(field => !form.elements[inventory[field.name]].checked);
+    if (ac && dc && devices.length === 2 && first.value === second.value) {
+      second.value = first.value === "AC" ? "DC" : "AC";
+    } else if (Boolean(ac) !== Boolean(dc)) {
+      const power = ac ? "AC" : "DC";
+      const required = Math.min(ac || dc, devices.length);
+      const present = devices.filter(field => field.value === power).length;
+      if (present < required) {
+        for (const field of devices.filter(field => field.value !== power).slice(0, required - present)) field.value = power;
+      }
+    }
+    const short = counts.get("RSM10PDAC1")?.quantity;
+    const long = counts.get("RSM10PDAC2")?.quantity;
+    if (!form.elements.installedCable.checked && Boolean(short) !== Boolean(long)) cable.value = long ? "RSM10PDAC2" : "RSM10PDAC1";
+    focusPosition(selected);
+    form.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  document.querySelector("#sheet-kit").addEventListener("click", useSheetKit);
+  useSheetKit();
 }

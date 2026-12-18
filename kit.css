@@ -20,12 +20,9 @@
   --signal: #b6cbff;
   --dial-size: clamp(288px, 25vw, 362px);
   --kit-gutter: clamp(20px, 2.45vw, 36px);
-  margin-block: clamp(42px, 5vw, 80px);
+  margin-block: 0;
   scroll-margin-top: 12px;
 }
-.kit-heading { margin-bottom: clamp(18px, 2.6vw, 36px); }
-.kit-heading h2 { font-size: clamp(32px, 4.7vw, 68px); font-weight: 630; line-height: .98; letter-spacing: -.065em; }
-.kit-heading p { color: var(--muted); font-size: clamp(15px, 1.4vw, 18px); margin-top: 12px; }
 .connection-kit:focus, .kit-layout .kit-order:focus { outline: none; }
 .kit-layout { color: #f5f4f0; background: #14171c; }
 .kit-layout :focus-visible { outline: 2px solid white; outline-offset: 3px; }
@@ -310,7 +307,7 @@
   .kit-note { margin: 6px 0 12px; }
 }
 @media (max-width: 365px) {
-  .connection-kit { width: calc(100% - 24px); }
+
   .kit-slot-top { font-size: 13px; }
   .kit-slots button { gap: 3px; }
   .kit-variant small { font-size: 11px; }
